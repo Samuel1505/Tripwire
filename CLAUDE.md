@@ -93,8 +93,10 @@ npm run dev --prefix app        # frontend
 
 ## 9. Current status (update this section as you go)
 
-- [ ] Fresh repo created and `.gitignore` in place
-- [ ] Math crate ported + unit tests green
+- [x] Fresh repo created and `.gitignore` in place
+- [x] Math crate ported + unit tests green (`cargo test -p tripwire`: 29 pass; vectors in `tests/vectors.json`)
+- [x] Pyth VERIFY items resolved (docs/07)
+- [ ] `anchor build` passes on the scaffold (BLOCKED 2026-12-03: platform-tools v1.57 download, 431 MB at ~60 KB/s; resume with `curl -L -C -` into `~/.cache/solana/v1.57/platform-tools/`, then `tar xjf`)
 - [ ] Program: `initialize_market`, `deposit/withdraw`, `open_position`, `close_position`
 - [ ] Program: `liquidate` with Pyth re-check
 - [ ] Devnet deployed + IDL published
