@@ -96,7 +96,7 @@ npm run dev --prefix app        # frontend
 - [x] Fresh repo created and `.gitignore` in place
 - [x] Math crate ported + unit tests green (`cargo test -p tripwire`: 29 pass; vectors in `tests/vectors.json`)
 - [x] Pyth VERIFY items resolved (docs/07)
-- [ ] `anchor build` passes on the scaffold (BLOCKED 2026-12-03: platform-tools v1.57 download, 431 MB at ~60 KB/s; resume with `curl -L -C -` into `~/.cache/solana/v1.57/platform-tools/`, then `tar xjf`)
+- [x] `anchor build` passes on the scaffold (Anchor 1.2.2, platform-tools v1.57, Rust 1.89.0 pinned; verified 2026-12-03)
 - [ ] Program: `initialize_market`, `deposit/withdraw`, `open_position`, `close_position`
 - [ ] Program: `liquidate` with Pyth re-check
 - [ ] Devnet deployed + IDL published
