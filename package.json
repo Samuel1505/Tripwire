@@ -8,7 +8,9 @@
     "liquidator": "node liquidator/src/index.mts",
     "liquidator:test": "node --test liquidator/test/math.test.mts",
     "trails": "node liquidator/scripts/trail.mts",
-    "latency": "python3 liquidator/latency.py"
+    "latency": "python3 liquidator/latency.py",
+    "sync-idl": "cp target/idl/tripwire.json app/lib/idl/tripwire.json && cp target/idl/tripwire_demo.json app/lib/idl/tripwire_demo.json",
+    "check:app-math": "cmp liquidator/src/math.mts app/lib/math.ts && echo 'app math is identical to the liquidator math (validated against Rust vectors)'"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
