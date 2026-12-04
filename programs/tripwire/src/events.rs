@@ -37,3 +37,18 @@ pub struct PositionClosed {
     pub payout: u64,
     pub slot: u64,
 }
+
+#[event]
+pub struct Liquidated {
+    pub market: Pubkey,
+    pub trader: Pubkey,
+    pub liquidator: Pubkey,
+    pub price_e6: u64,
+    pub fee: u64,
+    pub to_insurance: u64,
+    /// Loss beyond the posted margin (0 when the position still had margin left).
+    pub bad_debt: u64,
+    /// Part of `bad_debt` made good from the insurance fund.
+    pub covered_by_insurance: u64,
+    pub slot: u64,
+}

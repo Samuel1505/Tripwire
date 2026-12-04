@@ -154,3 +154,16 @@ Devnet: deployer is authority and upgrade authority. Mainnet gate (see `18`): mu
   oracle code exists in the program**, the same binary is tested and deployed.
 - **Run tests:** `cargo test -p tripwire` (math + oracle normalization), `yarn test` (generates fixtures, `anchor test --validator legacy`;
   Anchor 1.x defaults to surfpool, which is not required here).
+
+### `liquidate` as built (Day 2) and one deliberate deviation
+
+- Accounts: `liquidator` (signer), `market`, `vault`, `position` (`close = liquidator`: rent goes to the caller), `liquidator_token`
+  (must be owned by the signer: the fee cannot be redirected), `price_update`, `token_program`. Works while paused.
+- Health uses `math::is_above_maintenance` at the freshly validated price; healthy => `NotLiquidatable` (tx reverts, nothing changes).
+- Split: `fee = min(ceil(size*fee_bps/10_000), max(eff,0))` to the liquidator; `to_insurance = max(eff,0) - fee`; house keeps
+  `margin - max(eff,0)`.
+- **Deviation from step 6 above ("take bad debt from insurance first, then reduce `house_liquidity`"):** in this one-vault model no
+  tokens exist to pay a loss beyond the posted margin, and reducing `house_liquidity` without moving tokens would break the
+  accounting invariant. As built: `covered = min(bad_debt, insurance_fund)` moves from insurance to the house (the house's
+  mark-to-market shortfall is made good); the rest of the bad debt is simply uncollected and is reported in the `Liquidated`
+  event (`bad_debt`, `covered_by_insurance`). `house_liquidity` is never reduced by a liquidation. Invariant holds and is tested.

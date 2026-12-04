@@ -22,8 +22,16 @@ address = "7EzoQkt74SQt2vXGkaXfHPMi3EgRbJZJHXUs4fRTNkzq"
 filename = "tests/fixtures/sol_100.json"
 
 [[test.validator.account]]
+address = "95p9ZhjZEaoGfxJYwh2tr1SGzsbqxrKhkdX8RRQe7isj"
+filename = "tests/fixtures/sol_120.json"
+
+[[test.validator.account]]
 address = "7SfuWf5Kx7tPAdM6ECggiZcez47NFxK3n3BUudBYGCnT"
 filename = "tests/fixtures/sol_130.json"
+
+[[test.validator.account]]
+address = "99zkHwcDTphDGHSNGzH7yYSnZKN8Sgod93hyBv95aUkm"
+filename = "tests/fixtures/sol_136.json"
 
 [[test.validator.account]]
 address = "J482FgCUbHwK19HDpUc723sHdBEvqxv7BorvbpCE66Rg"
@@ -56,6 +64,10 @@ filename = "tests/fixtures/sol_200.json"
 [[test.validator.account]]
 address = "yNsGW5DGhhTJxBpc13H8HwLoxRsrrqxzd7s2oK1NsNn"
 filename = "tests/fixtures/sol_230.json"
+
+[[test.validator.account]]
+address = "B4uXQmmoWfjDz8KsF2ZMirqvbTGSrf3ujV4t6vjCQ6pi"
+filename = "tests/fixtures/sol_231.json"
 
 [[test.validator.account]]
 address = "ETgWYg7mCbEj9MgBzngc2Rq9rEaiwP6Sr34aL2jX7VGA"

@@ -16,7 +16,7 @@ export const now = Math.floor(Date.now() / 1000);
 
 // name -> { price (USD), conf (USD), publish_time, feed, partial }
 const fx = {};
-for (const p of [100, 130, 140, 142.49, 142.5, 150, 165, 170, 200, 230, 350]) {
+for (const p of [100, 120, 130, 136, 140, 142.49, 142.5, 150, 165, 170, 200, 230, 231, 350]) {
   fx[`sol_${String(p).replace(".", "_")}`] = { price: p, conf: 0.05, publish_time: now };
 }
 fx.stale_150 = { price: 150, conf: 0.05, publish_time: now - 7200 };

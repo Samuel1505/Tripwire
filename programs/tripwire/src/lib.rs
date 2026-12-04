@@ -1,5 +1,5 @@
 //! Tripwire: single-market (SOL-USD) isolated-margin perpetual on Solana (docs/05_PROGRAM_SPEC.md).
-//! Day 1: market setup, funding, open/close. `liquidate` lands on Day 2.
+//! Day 2: adds permissionless `liquidate`.
 pub mod constants;
 pub mod errors;
 pub mod events;
@@ -42,5 +42,9 @@ pub mod tripwire {
 
     pub fn close_position(ctx: Context<ClosePosition>) -> Result<()> {
         instructions::close_position::handle_close_position(ctx)
+    }
+
+    pub fn liquidate(ctx: Context<Liquidate>) -> Result<()> {
+        instructions::liquidate::handle_liquidate(ctx)
     }
 }

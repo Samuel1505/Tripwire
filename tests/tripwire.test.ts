@@ -119,6 +119,24 @@ describe("tripwire", () => {
       .rpc();
   };
 
+  const liquidate = (t: Trader, id: number, price: string, liq: Trader, over: any = {}) => {
+    const market = marketPda(id);
+    return program.methods
+      .liquidate()
+      .accountsPartial({
+        liquidator: liq.kp.publicKey,
+        market,
+        vault: vaultPda(market),
+        position: positionPda(market, t.kp.publicKey),
+        liquidatorToken: liq.token,
+        priceUpdate: px(price),
+        tokenProgram: anchor.utils.token.TOKEN_PROGRAM_ID,
+        ...over,
+      })
+      .signers([liq.kp])
+      .rpc();
+  };
+
   const bal = async (a: PublicKey) => Number((await getAccount(conn, a)).amount);
   const num = (b: any) => Number(b.toString());
 
@@ -489,9 +507,163 @@ describe("tripwire", () => {
     });
   });
 
+  // ---------------------------------------------------------------- liquidate
+  describe("liquidate", () => {
+    const snap = async (id: number, t: Trader) => {
+      const mk = marketPda(id);
+      const m = await program.account.market.fetch(mk);
+      const pos = await conn.getAccountInfo(positionPda(mk, t.kp.publicKey));
+      return {
+        house: num(m.houseLiquidity), ins: num(m.insuranceFund), longOi: num(m.longOi), shortOi: num(m.shortOi),
+        vault: await bal(vaultPda(mk)), posLamports: pos?.lamports ?? 0,
+      };
+    };
+
+    it("healthy position => NotLiquidatable and NO state change", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      const before = await snap(0, t);
+      await expectErr(liquidate(t, 0, "sol_150", liq), "NotLiquidatable");
+      await expectErr(liquidate(t, 0, "sol_165", liq), "NotLiquidatable"); // in profit
+      assert.deepEqual(await snap(0, t), before);
+      assert.equal(await bal(liq.token), 0);
+      await close(t, 0, "sol_150");
+    });
+
+    it("boundary (docs/06 ex.1): long 10x at exactly 142.50 is healthy; 142.49 is liquidatable", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      await expectErr(liquidate(t, 0, "sol_142_5", liq), "NotLiquidatable"); // eff == maintenance => healthy
+      const before = await snap(0, t);
+      await liquidate(t, 0, "sol_142_49", liq);
+      const after = await snap(0, t);
+      // pnl = floor(1000 * -7.51 / 150) = -50_066_667 ; eff = 49_933_333 ; fee = 25 USDC ; rest to insurance
+      assert.equal(await bal(liq.token), 25 * USDC, "fee to the liquidator");
+      assert.equal(after.ins - before.ins, 49_933_333 - 25 * USDC, "remainder to the insurance fund");
+      assert.equal(after.house - before.house, 100 * USDC - 49_933_333, "house keeps the trader's loss");
+      assert.equal(before.vault - after.vault, 25 * USDC, "only the fee leaves the vault");
+      assert.equal(before.longOi - after.longOi, 1000 * USDC);
+      assert.isNull(await conn.getAccountInfo(positionPda(marketPda(0), t.kp.publicKey)));
+    });
+
+    it("short 5x liquidates when price rises past the line (entry 200: 230 healthy, 231 not)", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, false, 100, 5, "sol_200");
+      await expectErr(liquidate(t, 0, "sol_230", liq), "NotLiquidatable");
+      const before = await snap(0, t);
+      await liquidate(t, 0, "sol_231", liq);
+      const after = await snap(0, t);
+      assert.equal(before.shortOi - after.shortOi, 500 * USDC);
+      assert.equal(await bal(liq.token), 12_500_000, "fee = 2.5% of 500 USDC");
+    });
+
+    it("bad debt, insurance can cover it (market 0): house made whole from insurance", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      const before = await snap(0, t);
+      await liquidate(t, 0, "sol_130", liq);
+      const after = await snap(0, t);
+      // pnl = floor(1000 * -20/150) = -133_333_334 ; eff = -33_333_334 => fee 0, bad debt 33_333_334
+      assert.equal(await bal(liq.token), 0, "no fee when nothing is left");
+      assert.equal(before.ins - after.ins, 33_333_334, "insurance pays the shortfall");
+      assert.equal(after.house - before.house, 100 * USDC + 33_333_334, "house: margin + insurance cover");
+      assert.equal(before.vault, after.vault, "no tokens leave the vault");
+    });
+
+    it("bad debt beyond the insurance fund (market 1, insurance empty): uncovered, never goes negative", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 1, true, 100, 10, "sol_150");
+      const before = await snap(1, t);
+      assert.equal(before.ins, 0);
+      await liquidate(t, 1, "sol_120", liq);
+      const after = await snap(1, t);
+      assert.equal(after.ins, 0);
+      assert.equal(after.house - before.house, 100 * USDC, "house only receives the margin that exists");
+    });
+
+    it("anyone can liquidate; the trader has no way to block it", async () => {
+      const t = await newTrader();
+      const random = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      await liquidate(t, 0, "sol_142_49", random); // third party, trader never signs
+    });
+
+    it("works while the market is paused", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      await program.methods.setPaused(true).accountsPartial({ authority: authority.publicKey, market: marketPda(0) }).rpc();
+      try {
+        await liquidate(t, 0, "sol_142_49", liq);
+      } finally {
+        await program.methods.setPaused(false).accountsPartial({ authority: authority.publicKey, market: marketPda(0) }).rpc();
+      }
+    });
+
+    it("rejects stale / unconfident / wrong-feed / non-Pyth prices", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      await expectErr(liquidate(t, 0, "stale_150", liq), "StalePrice");
+      await expectErr(liquidate(t, 0, "wide_conf_150", liq), "PriceConfidenceTooWide");
+      await expectErr(liquidate(t, 0, "wrong_feed_150", liq), "InvalidPriceFeed");
+      await expectErr(liquidate(t, 0, "sol_142_49", liq, { priceUpdate: marketPda(0) }), "AccountOwnedByWrongProgram");
+      await close(t, 0, "sol_150");
+    });
+
+    it("second liquidation of the same position fails (account closed)", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      await liquidate(t, 0, "sol_142_49", liq);
+      await expectErr(liquidate(t, 0, "sol_142_49", liq), "AccountNotInitialized");
+    });
+
+    it("rent of the closed position goes to the liquidator", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      const rent = (await conn.getAccountInfo(positionPda(marketPda(0), t.kp.publicKey)))!.lamports;
+      const before = await conn.getBalance(liq.kp.publicKey);
+      await liquidate(t, 0, "sol_142_49", liq);
+      assert.isAtLeast((await conn.getBalance(liq.kp.publicKey)) - before, rent - 10_000);
+    });
+
+    it("rejects a wrong-mint liquidator token account and a foreign vault", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      const otherMint = await createMint(conn, authority, authority.publicKey, null, 6);
+      const other = await getOrCreateAssociatedTokenAccount(conn, authority, otherMint, liq.kp.publicKey);
+      await expectErr(liquidate(t, 0, "sol_142_49", liq, { liquidatorToken: other.address }), "InvalidMint");
+      await expectErr(liquidate(t, 0, "sol_142_49", liq, { vault: vaultPda(marketPda(1)) }), "InvalidVault");
+      // a liquidator cannot redirect the fee to someone else's token account
+      await expectErr(liquidate(t, 0, "sol_142_49", liq, { liquidatorToken: t.token }), "Unauthorized");
+      await close(t, 0, "sol_150");
+    });
+
+    it("fee is capped by the remaining margin (10x long, 150 -> 136 leaves 6.67 USDC < the 25 USDC nominal fee)", async () => {
+      const t = await newTrader();
+      const liq = await newTrader(0);
+      await open(t, 0, true, 100, 10, "sol_150");
+      const before = await snap(0, t);
+      await liquidate(t, 0, "sol_136", liq);
+      const after = await snap(0, t);
+      // pnl = floor(1000e6 * -14 / 150) = -93_333_334 ; eff = 6_666_666 ; fee = min(25e6, eff) = eff
+      assert.equal(await bal(liq.token), 6_666_666);
+      assert.equal(after.ins, before.ins, "nothing left for insurance, and no bad debt to cover");
+      assert.equal(after.house - before.house, 100 * USDC - 6_666_666);
+    });
+  });
+
   // ---------------------------------------------------------------- randomized invariant sequence
   describe("accounting invariant under random open/close sequences", () => {
-    it("holds after every one of 60 seeded random actions", async function () {
+    it("holds after every one of 60 seeded random open/close/liquidate actions", async function () {
       this.timeout(600_000);
       let seed = 0xc0ffee;
       const rnd = () => {
@@ -507,7 +679,16 @@ describe("tripwire", () => {
         const ti = Math.floor(rnd() * traders.length);
         const price = prices[Math.floor(rnd() * prices.length)];
         if (live.has(ti)) {
-          await close(traders[ti], 0, price);
+          let liquidated = false;
+          if (rnd() < 0.5) {
+            try {
+              await liquidate(traders[ti], 0, price, traders[(ti + 1) % traders.length]);
+              liquidated = true;
+            } catch (e: any) {
+              assert.include(String(e) + (e?.logs ?? []).join("\n"), "NotLiquidatable");
+            }
+          }
+          if (!liquidated) await close(traders[ti], 0, price);
           live.delete(ti);
         } else {
           const lev = 1 + Math.floor(rnd() * 10);
