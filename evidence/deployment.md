@@ -27,3 +27,12 @@ Recorded 2026-12-04 (devnet). Everything here is on **devnet** with a **throwawa
   position closed, vault == margins + house + insurance.
 
 No latency figures exist yet: the liquidator has not been built (Day 3).
+
+## Demo-oracle upgrade (2026-12-04)
+
+`set_demo_price` is now callable by **any signer** (no authority key anywhere; the UI button works for judges), bounded on-chain:
+price $50–$300, confidence ≤ 5% of price. Same oracle freshness/confidence checks still apply in `open/close/liquidate`.
+Demo binary upgraded in place (same program id `HUUnSG7f7LQXiUthuYP3r25E3jvyLHRczR7mNciAoY5s`),
+sha256 `2a82eff5a29f9d1c7a79e9a8664fe4a31973b7e1683b0dae7b348bd295bf3055`, upgrade tx `5M4pATrr8UTwgeFoMAjdSUw78W66DZiD6811q4dPnZP4ansGRhyNjppZ3mcCLiLCeSbwJQ2w9w2C8iKMoQQm1crV`.
+Verified on devnet: a freshly generated, non-authority keypair set the price to $151 (`5MV7rWmi…`); $400 was rejected (InvalidParams).
+The main (real-Pyth) program is unchanged (sha256 `10c94fae…eb64`).

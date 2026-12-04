@@ -1,5 +1,6 @@
 //! DEMO ORACLE: compiled only with `--features demo-oracle` and deployed as a *separate* program id.
-//! Real SOL will not move 5% during a demo, so the demo market reads a price that the market authority sets.
+//! Real SOL will not move 5% during a demo, so the demo market reads a price that ANY wallet may set, within bounds
+//! (so a judge can trigger a liquidation from the UI with no server-held key).
 //! Every check in `oracle::read_price_e6` (staleness, future-dating, confidence, feed id, positivity) still runs
 //! against this account; only the account type differs. Label it "DEMO ORACLE: controlled price" everywhere.
 use anchor_lang::prelude::*;
@@ -10,6 +11,9 @@ use crate::errors::PerpError;
 pub const DEMO_PRICE_SEED: &[u8] = b"demo_price";
 /// Demo prices use the same `price * 10^-8` representation as Pyth.
 pub const DEMO_EXPONENT: i32 = -8;
+/// On-chain bounds for the publicly settable demo price (USD * 1e6) and confidence (<= 5% of price).
+pub const DEMO_MIN_PRICE_E6: u64 = 50_000_000;
+pub const DEMO_MAX_PRICE_E6: u64 = 300_000_000;
 
 #[account]
 #[derive(InitSpace)]
@@ -57,8 +61,9 @@ pub struct InitDemoPrice<'info> {
 
 #[derive(Accounts)]
 pub struct SetDemoPrice<'info> {
+    /// Any signer: this is a public demo oracle (test funds only), bounded by `DEMO_MIN/MAX_PRICE_E6`.
     pub authority: Signer<'info>,
-    #[account(mut, seeds = [DEMO_PRICE_SEED], bump, has_one = authority @ PerpError::Unauthorized)]
+    #[account(mut, seeds = [DEMO_PRICE_SEED], bump)]
     pub demo_price: Account<'info, DemoPrice>,
 }
 
@@ -75,6 +80,8 @@ pub fn handle_init_demo_price(ctx: Context<InitDemoPrice>, feed_id: [u8; 32]) ->
 
 /// Stamps `publish_time` with the cluster clock, so staleness still means something.
 pub fn handle_set_demo_price(ctx: Context<SetDemoPrice>, price_e6: u64, conf_e6: u64) -> Result<()> {
+    require!((DEMO_MIN_PRICE_E6..=DEMO_MAX_PRICE_E6).contains(&price_e6), PerpError::InvalidParams);
+    require!((conf_e6 as u128) * 20 <= price_e6 as u128, PerpError::InvalidParams); // conf <= 5% of price
     let d = &mut ctx.accounts.demo_price;
     d.price = e6_to_e8(price_e6).ok_or(PerpError::MathOverflow)?;
     d.conf = u64::try_from((conf_e6 as u128).checked_mul(100).ok_or(PerpError::MathOverflow)?)
@@ -101,6 +108,12 @@ mod tests {
         assert!(dp(f, 1_000).get_price_no_older_than(&clock(1_030), 30, &f).is_ok()); // exactly at max age
         assert_eq!(dp(f, 1_000).get_price_no_older_than(&clock(1_031), 30, &f).unwrap_err(), GetPriceError::PriceTooOld);
         assert_eq!(dp(f, 1_000).get_price_no_older_than(&clock(1_000), 30, &[8u8; 32]).unwrap_err(), GetPriceError::MismatchedFeedId);
+    }
+
+    #[test]
+    fn demo_bounds_are_sane() {
+        assert!(DEMO_MIN_PRICE_E6 < 142_490_000 && 150_000_000 < DEMO_MAX_PRICE_E6); // trail prices stay valid
+        assert!(DEMO_MAX_PRICE_E6 as u128 * 100 <= i64::MAX as u128); // always representable at exponent -8
     }
 
     #[test]

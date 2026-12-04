@@ -505,10 +505,10 @@
       "accounts": [
         {
           "name": "authority",
-          "signer": true,
-          "relations": [
-            "demo_price"
-          ]
+          "docs": [
+            "Any signer: this is a public demo oracle (test funds only), bounded by `DEMO_MIN/MAX_PRICE_E6`."
+          ],
+          "signer": true
         },
         {
           "name": "demo_price",
