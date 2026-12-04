@@ -105,4 +105,4 @@ Reproduce: derive the PDA with `PublicKey.findProgramAddressSync([u16le(shard), 
 - [x] `pyth-solana-receiver-sdk` version compatible with the pinned Anchor version (2.0.0 with Anchor 1.2.2)
 - [x] Hermes public endpoint availability / rate limits (updates endpoint is 401; use push feed)
 - [x] `get_price_no_older_than` exact signature
-- [ ] Day 1: confirm `Account<PriceUpdateV2>` deserializes the shard-0 account inside a real devnet instruction (the on-chain read path is verified at the byte level only)
+- [x] Confirm `Account<PriceUpdateV2>` deserializes the real shard-0 account inside our instructions: done 2026-12-04 on a local validator that cloned the live devnet account (`--clone 7UVimff...`): `open_position` + `close_position`, long and short, entry 67.987748 USD, invariant held. A devnet-cluster run is still pending the deploy (needs devnet SOL).

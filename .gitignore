@@ -29,3 +29,6 @@ wallet*.json
 
 # generated oracle fixtures (publish_time is stamped at generation)
 tests/fixtures/
+
+# local rehearsal output is not evidence; only live devnet runs are recorded
+evidence/*_localnet.csv

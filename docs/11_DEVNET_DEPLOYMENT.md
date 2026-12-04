@@ -99,3 +99,18 @@ with `anchor build --verifiable` output (**VERIFY** workflow). Mirrors the `depl
 | tx too large with oracle post | use push feed (option B in `07`) or versioned tx + lookup table |
 | `StalePrice` always | feed not updating on devnet → switch option, check feed account |
 | ConstraintTokenOwner | wrong ATA/authority passed |
+
+## Addendum (as run on 2026-12-04)
+
+- **The devnet RPC faucet is closed** (`requestAirdrop` returns 410: "use https://faucet.solana.com"). `solana airdrop` no longer
+  works; fund the throwaway deployer from the web faucet (browser sign-in).
+- **Cost:** programdata rent is ~0.70 SOL (main, 270 KB) + ~0.73 SOL (demo-oracle build, 284 KB); a deploy temporarily holds a buffer
+  of the same size, so keep ~3 SOL free for both, plus a little for market init and ATAs.
+- **Two programs, two ids** (docs/05, docs/08): main `4KRx8xUTZNBnbtR5KFn8hm36XBHBeYpLqvjSwiUjtcoA` (real Pyth, `anchor build`) and demo-oracle
+  `HUUnSG7f7LQXiUthuYP3r25E3jvyLHRczR7mNciAoY5s` (`cargo build-sbf --features demo-oracle --sbf-out-dir target/deploy-demo`, IDL via
+  `anchor idl build -o target/idl/tripwire_demo.json -- --features demo-oracle`). Back up both keypairs in `target/deploy/` outside the repo.
+- Deploy: `solana program deploy target/deploy/tripwire.so --program-id target/deploy/tripwire-keypair.json -u devnet -k <deployer>`
+  (and the same for `target/deploy-demo/tripwire.so` with `tripwire_demo-keypair.json`).
+- Then: `RPC_URL=https://api.devnet.solana.com node scripts/init_market.mjs` and `node scripts/smoke.mjs` (they append to `evidence/*_devnet.csv`).
+- Local rehearsal without devnet SOL: `solana-test-validator --reset --url devnet --clone 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE
+  --bpf-program <id> target/deploy/tripwire.so` then the same scripts with `MAX_AGE=3600` (the cloned price stops updating).

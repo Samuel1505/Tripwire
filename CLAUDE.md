@@ -98,8 +98,9 @@ npm run dev --prefix app        # frontend
 - [x] Pyth VERIFY items resolved (docs/07)
 - [x] `anchor build` passes on the scaffold (Anchor 1.2.2, platform-tools v1.57, Rust 1.89.0 pinned; verified 2026-12-03)
 - [x] Program: `initialize_market`, `fund_house/fund_insurance`, `set_paused`, `open_position`, `close_position` (32 integration tests + 33 unit tests green locally; devnet run pending)
-- [ ] Program: `liquidate` with Pyth re-check
-- [ ] Devnet deployed + IDL published
+- [x] Program: `liquidate` with Pyth re-check (44 integration tests green locally; real-Pyth path verified on a local validator with the cloned devnet feed)
+- [x] Demo-oracle build (`--features demo-oracle`, separate program id `HUUnSG7f...`); default build has no demo code
+- [ ] Devnet deployed + IDL published (BLOCKED: devnet RPC faucet closed; deployer `HLMUFpx2jbJgSqmWsG8vz4uJBLKw7hazRessdPbN2Xjk` needs ~5 SOL from https://faucet.solana.com)
 - [ ] Liquidator running, N≥20 measured trails in `evidence/`
 - [ ] UI working end-to-end on devnet
 - [ ] Demo video + README + submission form
