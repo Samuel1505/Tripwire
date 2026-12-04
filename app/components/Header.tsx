@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { MARKETS, MarketCfg } from "@/lib/config";
 import { usdc } from "@/lib/format";
 
@@ -14,7 +15,7 @@ export default function Header(props: { cfg: MarketCfg; onSelect: (k: MarketCfg[
         {cfg.badge} · test funds only · unaudited
       </div>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-        <h1 className="text-xl font-bold">Tripwire <span className="font-normal text-white/50">· know your tripwire</span></h1>
+        <h1 className="text-xl font-bold"><Link href="/">Tripwire</Link> <span className="font-normal text-white/50">· know your tripwire</span></h1>
         <select
           aria-label="Market"
           className="rounded border border-white/20 bg-black px-2 py-1 text-sm"
