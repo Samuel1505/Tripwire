@@ -26,3 +26,6 @@ wallet*.json
 
 # logs
 *.log
+
+# generated oracle fixtures (publish_time is stamped at generation)
+tests/fixtures/

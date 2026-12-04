@@ -116,6 +116,7 @@ pub enum PerpError {
     MarketPaused, InvalidLeverage, MarginTooSmall, ExceedsOpenInterestCap,
     InsufficientHouseLiquidity, StalePrice, PriceConfidenceTooWide, InvalidPriceFeed,
     NotLiquidatable, MathOverflow, Unauthorized, InvalidMint, InvalidVault,
+    InvalidParams,   // added Day 1: initialize_market params out of range, zero fund amount
 }
 ```
 
@@ -132,3 +133,24 @@ pub enum PerpError {
 ## Admin/upgrade
 
 Devnet: deployer is authority and upgrade authority. Mainnet gate (see `18`): multisig authority, upgrade authority plan, caps.
+
+## Implementation notes (Day 1, as built)
+
+- **PDAs:** `market = ["market", market_id]`, `vault = ["vault", market]` (SPL token account, **authority = market PDA**),
+  `position = ["position", market, trader]` (one per trader per market; `init` makes a second open fail).
+- **`initialize_market(params)`** validates: `1 <= max_leverage <= 10`; `maintenance_margin_bps > 0` and
+  `maintenance_margin_bps * max_leverage < 10_000` (else positions open liquidatable); `liquidation_fee_bps <= 2_500`;
+  `1 <= max_price_age_secs <= 3_600`; `max_conf_bps <= 10_000`; `max_oi > 0`; collateral mint has 6 decimals. Operational
+  `max_price_age_secs` is **60** (devnet feed updates every ~32 s, see `07`); the 3,600 ceiling is a sanity bound so tests can use
+  fixed-time oracle fixtures.
+- **Funding:** `fund_house` / `fund_insurance` share one accounts struct; authority only; amount > 0.
+- **`open_position`** check order: paused, leverage, min margin (10 USDC), oracle read (staleness, future-dating > 10 s, confidence,
+  feed id, `Full` verification), size, OI cap, house coverage (`size * 2 <= house_liquidity`, per position, **not** aggregate:
+  documented limitation), then state writes, then the token CPI.
+- **`close_position`** is allowed while paused. Payout = `max(margin + pnl, 0)` capped at `margin + house_liquidity`;
+  `house_liquidity += margin - payout`; OI decremented; rent returns to the trader.
+- **Oracle account** is always the typed `Account<PriceUpdateV2>` (owner + discriminator enforced by Anchor). Local tests use
+  PriceUpdateV2-shaped fixture accounts owned by the real receiver program id (`scripts/gen_price_fixtures.mjs`); **no test-only
+  oracle code exists in the program**, the same binary is tested and deployed.
+- **Run tests:** `cargo test -p tripwire` (math + oracle normalization), `yarn test` (generates fixtures, `anchor test --validator legacy`;
+  Anchor 1.x defaults to surfpool, which is not required here).

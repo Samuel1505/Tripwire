@@ -10,9 +10,75 @@ tripwire = "4KRx8xUTZNBnbtR5KFn8hm36XBHBeYpLqvjSwiUjtcoA"
 
 [provider]
 cluster = "localnet"
-wallet = "~/.config/solana/id.json"
+wallet = "~/.config/solana/tripwire-deployer.json"
 
 [scripts]
-test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 \"tests/**/*.ts\""
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 \"tests/**/*.test.ts\""
+
+# Oracle fixtures: Pyth PriceUpdateV2-shaped accounts (TEST DATA). Regenerate with `node scripts/gen_price_fixtures.mjs`
+# before every `anchor test` (publish_time is stamped at generation; `yarn test` does both).
+[[test.validator.account]]
+address = "7EzoQkt74SQt2vXGkaXfHPMi3EgRbJZJHXUs4fRTNkzq"
+filename = "tests/fixtures/sol_100.json"
+
+[[test.validator.account]]
+address = "7SfuWf5Kx7tPAdM6ECggiZcez47NFxK3n3BUudBYGCnT"
+filename = "tests/fixtures/sol_130.json"
+
+[[test.validator.account]]
+address = "J482FgCUbHwK19HDpUc723sHdBEvqxv7BorvbpCE66Rg"
+filename = "tests/fixtures/sol_140.json"
+
+[[test.validator.account]]
+address = "Hua7rb7bipE2An6v3Z8HXAHwdrjAgYRaMjxLLrTcVhnn"
+filename = "tests/fixtures/sol_142_49.json"
+
+[[test.validator.account]]
+address = "39fNsB9McufcSrR8mZHsfQ7kvSm9sQewCMCwDiFXrejU"
+filename = "tests/fixtures/sol_142_5.json"
+
+[[test.validator.account]]
+address = "J7aRjWDCby1auUGQdFGam5pbCiqsZZeskkxWpPtd8CYd"
+filename = "tests/fixtures/sol_150.json"
+
+[[test.validator.account]]
+address = "9Jitrt2peNjey4JM9MoAcGJJvu25yii1227cxmTbDFf5"
+filename = "tests/fixtures/sol_165.json"
+
+[[test.validator.account]]
+address = "AeWm2smsnpYX7RmYJ2bCbiForn6ytojF2YgcifNQ74GK"
+filename = "tests/fixtures/sol_170.json"
+
+[[test.validator.account]]
+address = "GaP2YZXmfsQfNgh3WcJ7ZCrS44D5KEjizbamhr5KVUZu"
+filename = "tests/fixtures/sol_200.json"
+
+[[test.validator.account]]
+address = "yNsGW5DGhhTJxBpc13H8HwLoxRsrrqxzd7s2oK1NsNn"
+filename = "tests/fixtures/sol_230.json"
+
+[[test.validator.account]]
+address = "ETgWYg7mCbEj9MgBzngc2Rq9rEaiwP6Sr34aL2jX7VGA"
+filename = "tests/fixtures/sol_350.json"
+
+[[test.validator.account]]
+address = "2J36movsc6CMqbd3rLg4zcwH7CjSExFrcmf12bU9RMYC"
+filename = "tests/fixtures/stale_150.json"
+
+[[test.validator.account]]
+address = "C6v1GNRrLDg1yfTQmq1Tddgn6CFJ2QrDNwVaR4TWXf99"
+filename = "tests/fixtures/future_150.json"
+
+[[test.validator.account]]
+address = "E8TuViT5LivxGAAmZT96ipQ1T33CMgBjnF4ZzALvEDED"
+filename = "tests/fixtures/wide_conf_150.json"
+
+[[test.validator.account]]
+address = "91NoSu5r4Vm1zuCipwGuFWsnH1U9MNfMsTEnCknENKku"
+filename = "tests/fixtures/wrong_feed_150.json"
+
+[[test.validator.account]]
+address = "GR24ZSsqxvFjU8B4RPGK6tEYz1tt4DrCcwGfqaJbQodK"
+filename = "tests/fixtures/partial_150.json"
 
 [hooks]

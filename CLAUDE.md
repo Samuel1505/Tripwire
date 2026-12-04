@@ -97,7 +97,7 @@ npm run dev --prefix app        # frontend
 - [x] Math crate ported + unit tests green (`cargo test -p tripwire`: 29 pass; vectors in `tests/vectors.json`)
 - [x] Pyth VERIFY items resolved (docs/07)
 - [x] `anchor build` passes on the scaffold (Anchor 1.2.2, platform-tools v1.57, Rust 1.89.0 pinned; verified 2026-12-03)
-- [ ] Program: `initialize_market`, `deposit/withdraw`, `open_position`, `close_position`
+- [x] Program: `initialize_market`, `fund_house/fund_insurance`, `set_paused`, `open_position`, `close_position` (32 integration tests + 33 unit tests green locally; devnet run pending)
 - [ ] Program: `liquidate` with Pyth re-check
 - [ ] Devnet deployed + IDL published
 - [ ] Liquidator running, N≥20 measured trails in `evidence/`

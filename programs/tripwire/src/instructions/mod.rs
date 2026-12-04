@@ -1,1 +1,11 @@
-// Instruction handlers land here from Day 1 (initialize_market, fund, open/close, liquidate, set_paused).
+pub mod close_position;
+pub mod fund;
+pub mod initialize_market;
+pub mod open_position;
+pub mod set_paused;
+
+pub use close_position::*;
+pub use fund::*;
+pub use initialize_market::*;
+pub use open_position::*;
+pub use set_paused::*;
