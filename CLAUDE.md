@@ -101,6 +101,6 @@ npm run dev --prefix app        # frontend
 - [x] Program: `liquidate` with Pyth re-check (44 integration tests green locally; real-Pyth path verified on a local validator with the cloned devnet feed)
 - [x] Demo-oracle build (`--features demo-oracle`, separate program id `HUUnSG7f...`); default build has no demo code
 - [x] Devnet deployed + IDL published (main `4KRx8xUT...`; demo-oracle `HUUnSG7f...`, its IDL upload failed, build locally; see `evidence/deployment.md`)
-- [ ] Liquidator running, N≥20 measured trails in `evidence/`
+- [x] Liquidator running, N≥20 measured trails in `evidence/` (3 runs x 20 on the DEMO ORACLE market, 60/60 liquidated; table in `evidence/latency_summary.md`; real-Pyth liquidation not yet observed because the real price has not crossed a line)
 - [ ] UI working end-to-end on devnet
 - [ ] Demo video + README + submission form

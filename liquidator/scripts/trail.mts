@@ -16,6 +16,7 @@ const { Connection, Keypair, PublicKey, SystemProgram, Transaction } = web3;
 const env = (k: string, d?: string) => { const v = process.env[k] ?? d; if (v === undefined) throw new Error(`missing env ${k}`); return v; };
 const N = Number(env("N", "20")), LABEL = env("LABEL", "subscribe");
 const ENTRY = Number(env("ENTRY_USD", "150")), DROP = Number(env("DROP_USD", "142.49"));
+const SETTLE_MS = Number(env("SETTLE_MS", "1500"));
 const FILE = env("TRAILS_CSV", "evidence/trails.csv"), TIMEOUT_MS = Number(env("TRAIL_TIMEOUT_MS", "45000"));
 const COLS = ["label", "trail", "position", "trader", "price_send_ts_ms", "price_confirmed_ts_ms", "price_sig", "price_slot", "closed_seen_ts_ms", "outcome", "note"] as const;
 const USDC = 1_000_000, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -45,7 +46,7 @@ async function sendTimed(builder: any) {
 }
 
 const mint = (await program.account.market.fetch(market)).collateralMint;
-console.log(`trails: label=${LABEL} N=${N} program=${pid.toBase58()} entry=${ENTRY} drop=${DROP}`);
+console.log(`trails: label=${LABEL} settle=${SETTLE_MS}ms N=${N} program=${pid.toBase58()} entry=${ENTRY} drop=${DROP}`);
 
 // pre-create traders (fees + test USDC) so setup time is not inside any trail
 const traders: any[] = [];
@@ -73,7 +74,7 @@ for (let i = 0; i < N; i++) {
       trader: trader.publicKey, market, vault, position, traderToken: atas[i], priceUpdate: demoPrice,
       tokenProgram: spl.TOKEN_PROGRAM_ID, systemProgram: SystemProgram.programId,
     }).signers([trader]).rpc();
-    await sleep(1500); // let the liquidator's position subscription see it (the harness cannot know; see README caveat)
+    await sleep(SETTLE_MS); // time for the liquidator to learn about the position; public-devnet WS can be slow (docs/evidence), so it is configurable
     const p = await sendTimed(setPrice(DROP));
     Object.assign(row, { price_send_ts_ms: p.sendTs, price_confirmed_ts_ms: p.confirmedTs, price_sig: p.sig, price_slot: p.slot });
     const deadline = Date.now() + TIMEOUT_MS;
