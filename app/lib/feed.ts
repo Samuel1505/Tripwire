@@ -9,9 +9,12 @@ import { marketPda } from "./pda";
 
 export type LiqEvent = { sig: string; trader: string; liquidator: string; priceE6: bigint; fee: bigint; badDebt: bigint; slot: number; time: number | null };
 
+// Anchor's event decoder returns the IDL's snake_case field names (price_e6, bad_debt), unlike account decoding.
+const pick = (d: any, snake: string, camel: string) => d[snake] ?? d[camel];
 const toEvent = (sig: string, data: any, slot: number, time: number | null): LiqEvent => ({
-  sig, trader: data.trader.toBase58(), liquidator: data.liquidator.toBase58(), priceE6: BigInt(data.priceE6.toString()),
-  fee: BigInt(data.fee.toString()), badDebt: BigInt(data.badDebt.toString()), slot, time,
+  sig, trader: data.trader.toBase58(), liquidator: data.liquidator.toBase58(),
+  priceE6: BigInt(pick(data, "price_e6", "priceE6").toString()),
+  fee: BigInt(data.fee.toString()), badDebt: BigInt(pick(data, "bad_debt", "badDebt").toString()), slot, time,
 });
 
 export function useLiquidations(cfg: MarketCfg, limit = 12) {
