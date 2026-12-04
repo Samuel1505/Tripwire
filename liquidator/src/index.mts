@@ -32,6 +32,7 @@ const book = new Map<string, Pos>();
 const inflight = new Set<string>();
 const backoffUntil = new Map<string, number>();
 let lastPrice: bigint | null = null;
+let lastPublish = 0; // unix seconds of the latest price we saw
 let mmBps = MAINTENANCE_MARGIN_BPS;
 let liquidatorAta: any;
 let blockhash: { blockhash: string; lastValidBlockHeight: number } | null = null;
@@ -130,6 +131,7 @@ function onPriceAccount(info: any, slot: number | null) {
   const d = decodePrice(Buffer.from(info.data), info.owner.toBase58(), programId.toBase58());
   if (!d) return log("price account could not be decoded");
   priceOwner = info.owner.toBase58();
+  lastPublish = d.publishTime;
   evaluate(d.priceE6, observedTs, slot, "price");
 }
 
@@ -157,6 +159,21 @@ async function main() {
     book.set(key, toPos(accountId, a));
     if (!known) { log(`+ position ${key} (${a.isLong ? "long" : "short"} ${a.leverage}x, liq ${Number(a.liqPriceE6) / 1e6})`); if (lastPrice !== null) evaluate(lastPrice, Date.now(), ctx?.slot ?? null, "position"); }
   }, "confirmed");
+
+  // DEMO ORACLE only: keep the controlled price fresh by re-stamping it at its CURRENT value (never changes the price, so a
+  // price someone set from the UI is preserved). Off unless DEMO_REFRESH_MS is set and the IDL has set_demo_price.
+  if (cfg.demoRefreshMs > 0) {
+    if (!program.idl.instructions.some((i: any) => /^set_?demo_?price$/i.test(i.name))) throw new Error("DEMO_REFRESH_MS needs the demo-oracle IDL (IDL=target/idl/tripwire_demo.json)");
+    const demoPrice = PublicKey.findProgramAddressSync([Buffer.from("demo_price")], programId)[0];
+    setInterval(async () => {
+      try {
+        if (lastPrice === null || Date.now() / 1000 - lastPublish < cfg.demoRefreshMs / 1000 - 5) return; // only when it is about to go stale
+        const sig = await program.methods.setDemoPrice(new anchor.BN(lastPrice.toString()), new anchor.BN(50_000)).accountsPartial({ authority: kp.publicKey, demoPrice }).rpc();
+        log(`demo price re-stamped at ${Number(lastPrice) / 1e6}: ${sig}`);
+      } catch (e) { log("demo re-stamp failed", String(e).slice(0, 160)); }
+    }, 10_000);
+    log(`demo price refresher on (re-stamps when older than ~${Math.round(cfg.demoRefreshMs / 1000) - 5}s)`);
+  }
 
   const first = await connection.getAccountInfo(priceKey, "confirmed");
   if (!first) throw new Error("price account not found");

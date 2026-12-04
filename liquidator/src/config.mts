@@ -28,6 +28,7 @@ export function loadConfig() {
     cuLimit: Number(env("CU_LIMIT", "200000")),
     backoffMs: Number(env("BACKOFF_MS", "5000")),
     resyncMs: Number(env("RESYNC_MS", "8000")),
+    demoRefreshMs: Number(env("DEMO_REFRESH_MS", "0")), // >0: DEMO ORACLE only, re-stamp the current demo price this often so demo trades never go stale
     csvPath: env("LIQUIDATIONS_CSV", "evidence/liquidations.csv"),
   };
 }
