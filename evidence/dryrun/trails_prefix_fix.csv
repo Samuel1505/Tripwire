@@ -1,0 +1,4 @@
+label,trail,position,trader,price_send_ts_ms,price_confirmed_ts_ms,price_sig,price_slot,closed_seen_ts_ms,outcome,note
+"dryrun",1,"HvQQ6aHE7CtKugqf2qika9RS54FUxeED5ruPRhfCzTPT","AshH3pTeKzViuXHiA4sh2yZJ1Mv7CJRXehTrJrvjgNL6",1796381166727,1796381167946,"3oqVH1jtoKBz8ekG2QqXhox5oRF4NKME43A1AS9UeECHwfsE2QjyB8CJxW1yUMr5ttJq3ZJPY9fxdmVBpK4PPaD3",529358223,1796381168698,"position_closed",""
+"dryrun",2,"3DLiDRuUyVs6f1xJ2qJp6Ju3iyb2jrNYa2HGkbo1qvcV","8w7MgS4NS9gEiJsrGVqyE9iatsbtQP4QSBvhFGNMQtG9",1796381173976,1796381175007,"4i268srsbMTKBEjfyTRD5rVNiUMcqyqJ8Lj2jmhmRHVBZih9jDNJKftnZ9Bxig8XvfHq3Q9KxDX5XrPYHaGwPto7",529358253,1796381220587,"timeout",""
+"dryrun",3,"2Kk2unJKHwNYBqdQcYP5ZfL6Gn7479saPpxgTKpUJRR7","8DSdiSquoPG2TEokf8e9p3sFKtQDZEQzVVtGvTzzEY8S",1796381226112,1796381227152,"4VHu8rXCnDYPAFymdX9Phj9bFd9S6Tn8kNuGfwUsLpXXYbtjpNg8sX51Eqx1tVDxWSrtdCp9RLvg4VAfc6rYjiFx",529358471,1796381230975,"position_closed",""
