@@ -9,7 +9,7 @@ Recorded 2026-12-04 (devnet). Everything here is on **devnet** with a **throwawa
 | Main deploy tx / slot | `5yU3c4Y8HS8LW8EHcqtn3toxZGJrnzUJRxA1FE1rzsif2ZeXMLGEegGTdxaT2MPUxy4NbqijaA7d4qjWDPdjwoRM` / 529356065 |
 | Main binary sha256 | `10c94faee744fdb067953f9000c82bfd5d9222cc45d66cf021f7bf17ba5feb64` (270,256 bytes; contains no demo-oracle code) |
 | Main IDL | published (`anchor idl init`) |
-| **DEMO ORACLE** program | `HUUnSG7f7LQXiUthuYP3r25E3jvyLHRczR7mNciAoY5s` (built with `--features demo-oracle`; price is set by the authority) |
+| **DEMO ORACLE** program | `HUUnSG7f7LQXiUthuYP3r25E3jvyLHRczR7mNciAoY5s` (built with `--features demo-oracle`; the controlled price can be set by any signer within $50–$300, see the upgrade note at the bottom) |
 | Demo deploy tx / slot | `3NMx4Udwn39xi2kWWuRNvB5NLRqLBB7yZkmNUSAu1ZQL3woAE6Ahsf5bXN39u5AFLakWM5BNt3kXh521iMBN9qzN` / 529356191 |
 | Demo binary sha256 | `50fdce9fa2fdb34497f13a3c21261b120f7553458d0d7af05ecc7604195d08ec` (283,960 bytes) |
 | Demo IDL | **not published on-chain** (`anchor idl init` failed twice with a generic plan error); build it locally: `anchor idl build -o target/idl/tripwire_demo.json -- --features demo-oracle` |
@@ -26,7 +26,7 @@ Recorded 2026-12-04 (devnet). Everything here is on **devnet** with a **throwawa
   (`NotLiquidatable`), controlled price set to 142.49, `liquidate` succeeded: fee 25 USDC to the liquidator, 24.933333 USDC to insurance,
   position closed, vault == margins + house + insurance.
 
-No latency figures exist yet: the liquidator has not been built (Day 3).
+Latency figures: see `latency_summary.md` (60 trails, generated from `trails.csv` + `liquidations.csv` by `liquidator/latency.py`).
 
 ## Demo-oracle upgrade (2026-12-04)
 
