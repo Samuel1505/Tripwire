@@ -18,6 +18,9 @@ idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
 anchor-debug = []
 custom-heap = []
 custom-panic = []
+# DEMO ONLY: swaps the Pyth price account for an authority-controlled DemoPrice account (separate program id).
+# Never part of the default build. See docs/05 and docs/08 ("Controlled demo problem").
+demo-oracle = []
 
 
 [dependencies]

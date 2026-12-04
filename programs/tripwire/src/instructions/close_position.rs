@@ -1,6 +1,5 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Token, TokenAccount, Transfer};
-use pyth_solana_receiver_sdk::price_update::PriceUpdateV2;
 
 use crate::{
     constants::*,
@@ -34,7 +33,7 @@ pub struct ClosePosition<'info> {
         constraint = trader_token.owner == trader.key() @ PerpError::Unauthorized
     )]
     pub trader_token: Account<'info, TokenAccount>,
-    pub price_update: Account<'info, PriceUpdateV2>,
+    pub price_update: Account<'info, crate::oracle::PriceAccount>,
     pub token_program: Program<'info, Token>,
 }
 

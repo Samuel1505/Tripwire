@@ -3,7 +3,14 @@
 //! feed-identity and positivity checks and returns the price in 1e6 scale.
 use crate::{constants::MAX_FUTURE_SKEW_SECS, errors::PerpError, math::BPS};
 use anchor_lang::prelude::*;
-use pyth_solana_receiver_sdk::{error::GetPriceError, price_update::PriceUpdateV2};
+use pyth_solana_receiver_sdk::error::GetPriceError;
+
+/// The oracle account type every instruction takes. Default build: the Pyth `PriceUpdateV2` (owner + discriminator
+/// enforced by Anchor). `demo-oracle` build (separate, labelled program id): an authority-controlled `DemoPrice`.
+#[cfg(not(feature = "demo-oracle"))]
+pub type PriceAccount = pyth_solana_receiver_sdk::price_update::PriceUpdateV2;
+#[cfg(feature = "demo-oracle")]
+pub type PriceAccount = crate::demo::DemoPrice;
 
 /// Convert a Pyth `price * 10^exponent` to `price_e6` (USD * 1e6), rounding down.
 /// Returns `None` for non-positive prices, overflow, or a result of zero.
@@ -31,7 +38,7 @@ pub fn confidence_ok(price: i64, conf: u64, max_conf_bps: u16) -> bool {
 
 /// Read one price for use in a whole instruction (never read twice, docs/07 rule 6).
 pub fn read_price_e6(
-    price_update: &PriceUpdateV2,
+    price_update: &PriceAccount,
     feed_id: &[u8; 32],
     max_age_secs: u64,
     max_conf_bps: u16,
