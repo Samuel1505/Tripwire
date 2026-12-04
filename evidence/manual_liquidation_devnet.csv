@@ -1,0 +1,6 @@
+ts_iso,cluster,step,signature,slot,note
+"2026-12-04T10:39:39.878Z","devnet","set_demo_price(150)","Aus66yvK6nCextET9Sg4qkCv6qkSmf7QCmWfpC2nfq27KjcMH7axYyRBrKXr8aX8ousU7qMJ2ajfm8Au7gPzqvU",529356619,""
+"2026-12-04T10:39:41.628Z","devnet","open long 100USDC x10","vUBLEQ8mWd3b4xwVeBvLrWHMrWiBVqauEKbF6dLqnux9iBQ29AQPZvcfTMaARzJwtHADBHMKeMXEZnYa2LkMaJT",529356624,""
+"2026-12-04T10:39:44.336Z","devnet","set_demo_price(142.49)","4iU38UUrdrsaWmvm8Pr9w83oaD4XXUDo6K8PZnZDJNYF6KH4mMKbxHZwPoetSUacxHfWDDckbwpNSXC8J4t8GRk3",529356636,""
+"2026-12-04T10:39:47.053Z","devnet","liquidate","WQdmFNsT1Jkq7sme3q1nFWZgswjhRmW8KTcwNuC34U8dnz49VsbKK4JHBjgHUM8vdxxz9CiAbCz9Forx6W9YicZ",529356646,""
+"2026-12-04T10:39:50.923Z","devnet","set_demo_price(150) reset","3GPzfTgsA2AW9arjC1uDrQXjBC8iq8NyPUUvZ3dwWWJHU4zbYqZHYmneoSV7v46hwZrRbJgVdv5UdXGrRotYuH6u",529356661,""
