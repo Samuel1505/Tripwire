@@ -3,8 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Starfield from "./Starfield";
-import Cursor from "./Cursor";
+import SiteHeader from "@/components/SiteHeader";
 import TripwireCalc from "./TripwireCalc";
 import { EVIDENCE } from "@/lib/evidence";
 import { GITHUB_URL } from "@/lib/config";
@@ -125,22 +124,9 @@ export default function Landing() {
 
   return (
     <div ref={root} className="relative text-[#ece7da]">
-      <Starfield />
-      <Cursor />
+      <SiteHeader />
       <div id="progress" aria-hidden className="fixed inset-x-0 top-0 z-40 h-[2px] origin-left scale-x-0 bg-accent " />
 
-      <header className="fixed inset-x-0 top-0 z-30 border-b border-[#ece7da]/5 bg-[#0b0c0a]/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[88rem] items-center gap-6 px-6 py-4">
-          <Link href="/" className="eyebrow flex items-center gap-3 text-[#ece7da]"><span aria-hidden className="inline-block h-4 w-4 rotate-45 border-2 border-accent" />Tripwire</Link>
-          <nav className="mx-auto hidden gap-10 text-sm text-[#ece7da]/60 md:flex">
-            <a href="#tripwire" className="hover:text-[#ece7da]">The tripwire</a>
-            <a href="#calc" className="hover:text-[#ece7da]">Your line</a>
-            <a href="#proof" className="hover:text-[#ece7da]">Proving ground</a>
-            <a href="#why" className="hover:text-[#ece7da]">Why Solana</a>
-          </nav>
-          <Link href="/trade" className="eyebrow ml-auto rounded-full border border-accent/60 px-5 py-3 text-accent transition hover:bg-accent hover:text-black md:ml-0">Open the app ↗</Link>
-        </div>
-      </header>
 
       {/* HERO */}
       <section className="hero relative flex min-h-screen overflow-hidden items-center px-6 pt-24 sm:px-[8vw]">

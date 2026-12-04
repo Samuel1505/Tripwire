@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, JetBrains_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
+import Starfield from "@/components/landing/Starfield";
+import Cursor from "@/components/landing/Cursor";
 
 const grotesk = Geist({ variable: "--font-grotesk", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-mono-space", subsets: ["latin"] });
@@ -18,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${grotesk.variable} ${mono.variable} ${display.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col"><Providers>{children}</Providers></body>
+      <body className="min-h-full flex flex-col"><Starfield /><Cursor /><Providers>{children}</Providers></body>
     </html>
   );
 }

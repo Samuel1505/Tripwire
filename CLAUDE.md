@@ -102,5 +102,5 @@ npm run dev --prefix app        # frontend
 - [x] Demo-oracle build (`--features demo-oracle`, separate program id `HUUnSG7f...`); default build has no demo code
 - [x] Devnet deployed + IDL published (main `4KRx8xUT...`; demo-oracle `HUUnSG7f...`, its IDL upload failed, build locally; see `evidence/deployment.md`)
 - [x] Liquidator running, N≥20 measured trails in `evidence/` (3 runs x 20 on the DEMO ORACLE market, 60/60 liquidated; table in `evidence/latency_summary.md`; real-Pyth liquidation not yet observed because the real price has not crossed a line)
-- [ ] UI working end-to-end on devnet (skeleton done 2026-12-04: live market + price panels and trade preview verified in headless Chrome against devnet; wallet-connected flows, open/close tx, position panel with a real position, liquidation feed still TODO / untested)
+- [ ] UI working end-to-end on devnet (2026-12-04: landing + /trade share one theme; open/close/set-demo-price tx builders and error mapping verified against devnet with a throwaway keypair via lib/tx.ts; liquidation feed + faucet route + position/health UI built. NOT yet tested: real wallet extension click-through, feed with live events, faucet (needs a funded FAUCET_KEYPAIR), mobile layout of /trade)
 - [ ] Demo video + README + submission form
