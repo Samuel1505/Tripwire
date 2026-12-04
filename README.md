@@ -5,7 +5,7 @@ Built with Anchor, priced by Pyth, on **devnet with a test token** (no real fund
 
 | | |
 |---|---|
-| Live app | _to be added after deployment_ |
+| Live app | https://tripwire-perps.vercel.app (devnet; connect a wallet set to Devnet, then use "Get test funds") |
 | Video | _to be added_ |
 | Network | Solana **devnet** only. Collateral is a **test mint**, not real USDC. The program is **unaudited**. |
 | Main program (real Pyth) | `4KRx8xUTZNBnbtR5KFn8hm36XBHBeYpLqvjSwiUjtcoA` |
