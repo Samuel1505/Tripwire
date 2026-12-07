@@ -5,14 +5,14 @@ import type { DecodedPrice } from "@/lib/oracle";
 import { price as fmtPrice, usdc } from "@/lib/format";
 import Panel, { Row } from "./Panel";
 
-export default function MarketPanel(p: { cfg: MarketCfg; market: MarketAcct | null; loading: boolean; price: DecodedPrice | null; priceLoading: boolean; now: number | null }) {
+export default function MarketPanel(p: { cfg: MarketCfg; market: MarketAcct | null; loading: boolean; marketError: string | null; price: DecodedPrice | null; priceLoading: boolean; priceError: string | null; now: number | null }) {
   const age = p.price && p.now !== null ? Math.max(0, p.now / 1000 - p.price.publishTime) : null;
   const limit = p.market ? Number(p.market.maxPriceAgeSecs) : null;
   const stale = age !== null && limit !== null && age > limit;
   return (
     <Panel title="SOL-USD · mark price" tag={<span className={stale ? "text-accent" : "text-[#9dbf8e]"}>{stale ? "● stale" : "● live"}</span>}>
       {p.priceLoading ? <p className="text-[#ece7da]/50">Loading price…</p>
-        : !p.price ? <p className="text-accent">Price account could not be read.</p>
+        : !p.price ? <p className="text-accent">Price account could not be read.{p.priceError ? ` ${p.priceError}` : ""}</p>
         : (
           <>
             <div className="flex flex-wrap items-baseline gap-x-5">
@@ -26,7 +26,7 @@ export default function MarketPanel(p: { cfg: MarketCfg; market: MarketAcct | nu
           </>
         )}
       <dl className="mt-7">
-        {p.loading || !p.market ? <dd className="text-[#ece7da]/50">{p.loading ? "Loading market…" : "Market account not found."}</dd> : (
+        {p.loading || !p.market ? <dd className="text-[#ece7da]/50">{p.loading ? "Loading market…" : p.marketError ? `Market unavailable: ${p.marketError}` : "Market account not found."}</dd> : (
           <>
             <Row k="Open interest · long" v={usdc(p.market.longOi)} />
             <Row k="Open interest · short" v={usdc(p.market.shortOi)} />

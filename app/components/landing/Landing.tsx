@@ -140,7 +140,7 @@ export default function Landing() {
           </h1>
           <p className="hero-fade mt-8 text-2xl text-[#ece7da] sm:text-3xl">Leverage with the line drawn in advance.</p>
           <p className="hero-fade mt-6 max-w-xl text-lg leading-relaxed text-[#ece7da]/55">
-            Open a 2–10x SOL long or short. See the exact price that liquidates you before you click. When a position crosses it, anyone can liquidate it, and the program re-reads the Pyth price on-chain before it lets them.
+            Open a 2–10x SOL long or short. See the maintenance threshold before you trade. On the controlled demo market you can move the price past it and trigger permissionless liquidation; on the Pyth market, live Pyth pricing is checked on-chain before any liquidation succeeds.
           </p>
           <div className="hero-fade mt-10 flex flex-wrap items-center gap-8">
             <Link data-magnet href="/trade" className="rounded-full bg-accent px-8 py-4 text-lg font-medium text-black transition hover:brightness-110">Open the app →</Link>

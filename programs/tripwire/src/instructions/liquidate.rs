@@ -53,19 +53,38 @@ pub fn handle_liquidate(ctx: Context<Liquidate>) -> Result<()> {
         &clock,
     )?;
 
-    let pnl = math::unrealized_pnl(position.size, position.entry_price_e6, price_e6, position.is_long)
-        .map_err(map_math)?;
+    let pnl = math::unrealized_pnl(
+        position.size,
+        position.entry_price_e6,
+        price_e6,
+        position.is_long,
+    )
+    .map_err(map_math)?;
     // Authoritative health test. Healthy => revert; the whole tx unwinds so there is no state change.
     require!(
-        !math::is_above_maintenance(position.margin, pnl, position.size, market.maintenance_margin_bps as u128)
-            .map_err(map_math)?,
+        !math::is_above_maintenance(
+            position.margin,
+            pnl,
+            position.size,
+            market.maintenance_margin_bps as u128
+        )
+        .map_err(map_math)?,
         PerpError::NotLiquidatable
     );
 
-    let split = math::settle_liquidation(position.margin, pnl, position.size, market.liquidation_fee_bps as u128)
-        .map_err(map_math)?;
+    let split = math::settle_liquidation(
+        position.margin,
+        pnl,
+        position.size,
+        market.liquidation_fee_bps as u128,
+    )
+    .map_err(map_math)?;
     let eff = math::effective_margin(position.margin, pnl).map_err(map_math)?;
-    let remaining: u64 = if eff > 0 { u64::try_from(eff).map_err(|_| error!(PerpError::MathOverflow))? } else { 0 };
+    let remaining: u64 = if eff > 0 {
+        u64::try_from(eff).map_err(|_| error!(PerpError::MathOverflow))?
+    } else {
+        0
+    };
 
     // Accounting (vault' = vault - fee; position margin leaves the sum):
     //  * house keeps what the trader lost out of the margin: margin - remaining
@@ -75,7 +94,12 @@ pub fn handle_liquidate(ctx: Context<Liquidate>) -> Result<()> {
     let covered = split.bad_debt.min(market.insurance_fund);
     market.house_liquidity = market
         .house_liquidity
-        .checked_add(position.margin.checked_sub(remaining).ok_or(PerpError::MathOverflow)?)
+        .checked_add(
+            position
+                .margin
+                .checked_sub(remaining)
+                .ok_or(PerpError::MathOverflow)?,
+        )
         .and_then(|v| v.checked_add(covered))
         .ok_or(PerpError::MathOverflow)?;
     market.insurance_fund = market
@@ -84,9 +108,15 @@ pub fn handle_liquidate(ctx: Context<Liquidate>) -> Result<()> {
         .and_then(|v| v.checked_add(split.to_insurance))
         .ok_or(PerpError::MathOverflow)?;
     if position.is_long {
-        market.long_oi = market.long_oi.checked_sub(position.size).ok_or(PerpError::MathOverflow)?;
+        market.long_oi = market
+            .long_oi
+            .checked_sub(position.size)
+            .ok_or(PerpError::MathOverflow)?;
     } else {
-        market.short_oi = market.short_oi.checked_sub(position.size).ok_or(PerpError::MathOverflow)?;
+        market.short_oi = market
+            .short_oi
+            .checked_sub(position.size)
+            .ok_or(PerpError::MathOverflow)?;
     }
 
     if split.fee > 0 {

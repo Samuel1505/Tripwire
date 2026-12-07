@@ -40,12 +40,18 @@ fn transfer_in(ctx: &Context<Fund>, amount: u64) -> Result<()> {
 
 pub fn handle_fund_house(ctx: Context<Fund>, amount: u64) -> Result<()> {
     let m = &mut ctx.accounts.market;
-    m.house_liquidity = m.house_liquidity.checked_add(amount).ok_or(PerpError::MathOverflow)?;
+    m.house_liquidity = m
+        .house_liquidity
+        .checked_add(amount)
+        .ok_or(PerpError::MathOverflow)?;
     transfer_in(&ctx, amount)
 }
 
 pub fn handle_fund_insurance(ctx: Context<Fund>, amount: u64) -> Result<()> {
     let m = &mut ctx.accounts.market;
-    m.insurance_fund = m.insurance_fund.checked_add(amount).ok_or(PerpError::MathOverflow)?;
+    m.insurance_fund = m
+        .insurance_fund
+        .checked_add(amount)
+        .ok_or(PerpError::MathOverflow)?;
     transfer_in(&ctx, amount)
 }

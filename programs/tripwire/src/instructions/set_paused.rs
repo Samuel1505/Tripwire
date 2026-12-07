@@ -15,6 +15,9 @@ pub struct SetPaused<'info> {
 /// Blocks `open_position` only; `close_position` and `liquidate` stay enabled.
 pub fn handle_set_paused(ctx: Context<SetPaused>, paused: bool) -> Result<()> {
     ctx.accounts.market.paused = paused;
-    emit!(MarketPaused { market: ctx.accounts.market.key(), paused });
+    emit!(MarketPaused {
+        market: ctx.accounts.market.key(),
+        paused
+    });
     Ok(())
 }

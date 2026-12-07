@@ -8,12 +8,12 @@ import { closePosition, humanError, type TxCtx } from "@/lib/tx";
 import Panel, { Row } from "./Panel";
 
 type Notify = (k: "ok" | "err" | "info", text: string, href?: string) => unknown;
-export default function PositionPanel(p: { ctx: TxCtx | null; connected: boolean; position: PositionAcct | null; loading: boolean; priceE6: bigint | null; mmBps: number; notify: Notify }) {
+export default function PositionPanel(p: { ctx: TxCtx | null; connected: boolean; position: PositionAcct | null; loading: boolean; error: string | null; priceE6: bigint | null; mmBps: number; notify: Notify }) {
   return (
     <Panel title="Your position">
       {!p.connected ? <p className="text-[#ece7da]/55">Connect a wallet to see your position.</p>
         : p.loading ? <p className="text-[#ece7da]/55">Loading…</p>
-        : !p.position ? <p className="text-[#ece7da]/55">No open position in this market. Open one on the right.</p>
+        : !p.position ? <p className="text-[#ece7da]/55">{p.error ? `Position unavailable: ${p.error}` : "No open position in this market. Open one on the right."}</p>
         : <Body {...p} position={p.position} />}
     </Panel>
   );

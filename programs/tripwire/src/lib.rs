@@ -27,7 +27,10 @@ declare_id!("HUUnSG7f7LQXiUthuYP3r25E3jvyLHRczR7mNciAoY5s");
 pub mod tripwire {
     use super::*;
 
-    pub fn initialize_market(ctx: Context<InitializeMarket>, params: InitializeMarketParams) -> Result<()> {
+    pub fn initialize_market(
+        ctx: Context<InitializeMarket>,
+        params: InitializeMarketParams,
+    ) -> Result<()> {
         instructions::initialize_market::handle_initialize_market(ctx, params)
     }
 
@@ -43,7 +46,12 @@ pub mod tripwire {
         instructions::set_paused::handle_set_paused(ctx, paused)
     }
 
-    pub fn open_position(ctx: Context<OpenPosition>, is_long: bool, margin: u64, leverage: u8) -> Result<()> {
+    pub fn open_position(
+        ctx: Context<OpenPosition>,
+        is_long: bool,
+        margin: u64,
+        leverage: u8,
+    ) -> Result<()> {
         instructions::open_position::handle_open_position(ctx, is_long, margin, leverage)
     }
 

@@ -1,12 +1,12 @@
 # Tripwire — know your tripwire
 
-**Isolated-margin SOL-USD perpetuals on Solana where every position shows the exact price that liquidates it, and anyone can run the liquidator.**
+**Isolated-margin SOL-USD perpetuals on Solana where every position shows its informational liquidation threshold, and anyone can run the liquidator.**
 Built with Anchor, priced by Pyth, on **devnet with a test token** (no real funds). Hackathon entry: Solana "Perps and Prediction Markets".
 
 | | |
 |---|---|
 | Live app | https://tripwire-perps.vercel.app (devnet; connect a wallet set to Devnet, then use "Get test funds") |
-| Video | _to be added_ |
+| Video | Not yet recorded in this implementation pass; final recording instructions are in `TRIPWIRE_HACKATHON_RELEASE_REPORT.md` |
 | Network | Solana **devnet** only. Collateral is a **test mint**, not real USDC. The program is **unaudited**. |
 | Main program (real Pyth) | `4KRx8xUTZNBnbtR5KFn8hm36XBHBeYpLqvjSwiUjtcoA` |
 | Demo-oracle program | `HUUnSG7f7LQXiUthuYP3r25E3jvyLHRczR7mNciAoY5s` |

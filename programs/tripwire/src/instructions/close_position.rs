@@ -51,12 +51,20 @@ pub fn handle_close_position(ctx: Context<ClosePosition>) -> Result<()> {
         &clock,
     )?;
 
-    let pnl = math::unrealized_pnl(position.size, position.entry_price_e6, price_e6, position.is_long)
-        .map_err(map_math)?;
+    let pnl = math::unrealized_pnl(
+        position.size,
+        position.entry_price_e6,
+        price_e6,
+        position.is_long,
+    )
+    .map_err(map_math)?;
     let wanted = math::close_payout(position.margin, pnl).map_err(map_math)?;
 
     // v1 is under-collateralized in extreme moves: never pay more than margin + house liquidity (docs/05).
-    let max_payout = position.margin.checked_add(market.house_liquidity).ok_or(PerpError::MathOverflow)?;
+    let max_payout = position
+        .margin
+        .checked_add(market.house_liquidity)
+        .ok_or(PerpError::MathOverflow)?;
     let payout = wanted.min(max_payout);
 
     // House takes the trader's loss / pays the trader's profit. vault' = vault - payout keeps the invariant.
@@ -66,9 +74,15 @@ pub fn handle_close_position(ctx: Context<ClosePosition>) -> Result<()> {
         .and_then(|v| v.checked_sub(payout))
         .ok_or(PerpError::MathOverflow)?;
     if position.is_long {
-        market.long_oi = market.long_oi.checked_sub(position.size).ok_or(PerpError::MathOverflow)?;
+        market.long_oi = market
+            .long_oi
+            .checked_sub(position.size)
+            .ok_or(PerpError::MathOverflow)?;
     } else {
-        market.short_oi = market.short_oi.checked_sub(position.size).ok_or(PerpError::MathOverflow)?;
+        market.short_oi = market
+            .short_oi
+            .checked_sub(position.size)
+            .ok_or(PerpError::MathOverflow)?;
     }
 
     // State is final before the CPI; the vault PDA authority is the market PDA.

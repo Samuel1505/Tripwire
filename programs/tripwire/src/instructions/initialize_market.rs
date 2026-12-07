@@ -38,20 +38,32 @@ pub struct InitializeMarket<'info> {
     pub system_program: Program<'info, System>,
 }
 
-pub fn handle_initialize_market(ctx: Context<InitializeMarket>, params: InitializeMarketParams) -> Result<()> {
-    require!(params.max_leverage >= 1 && params.max_leverage <= math::MAX_LEVERAGE, PerpError::InvalidParams);
+pub fn handle_initialize_market(
+    ctx: Context<InitializeMarket>,
+    params: InitializeMarketParams,
+) -> Result<()> {
+    require!(
+        params.max_leverage >= 1 && params.max_leverage <= math::MAX_LEVERAGE,
+        PerpError::InvalidParams
+    );
     // Maintenance must be strictly below initial margin at max leverage, or positions would open liquidatable.
     require!(
         params.maintenance_margin_bps > 0
             && (params.maintenance_margin_bps as u128) * (params.max_leverage as u128) < math::BPS,
         PerpError::InvalidParams
     );
-    require!(params.liquidation_fee_bps as u128 <= math::BPS / 4, PerpError::InvalidParams); // <= 25% of notional
+    require!(
+        params.liquidation_fee_bps as u128 <= math::BPS / 4,
+        PerpError::InvalidParams
+    ); // <= 25% of notional
     require!(
         params.max_price_age_secs >= 1 && params.max_price_age_secs <= MAX_PRICE_AGE_CEILING_SECS,
         PerpError::InvalidParams
     );
-    require!(params.max_conf_bps as u128 <= math::BPS, PerpError::InvalidParams);
+    require!(
+        params.max_conf_bps as u128 <= math::BPS,
+        PerpError::InvalidParams
+    );
     require!(params.max_oi > 0, PerpError::InvalidParams);
 
     let market = &mut ctx.accounts.market;

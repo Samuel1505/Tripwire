@@ -34,7 +34,9 @@ fn div_ceil_u128(n: u128, d: u128) -> MathResult<u128> {
         return Err(MathError::Overflow);
     }
     // n + d - 1 can overflow only for absurd inputs; surface it as an error rather than wrapping.
-    n.checked_add(d - 1).map(|v| v / d).ok_or(MathError::Overflow)
+    n.checked_add(d - 1)
+        .map(|v| v / d)
+        .ok_or(MathError::Overflow)
 }
 
 /// Notional size: `margin × leverage`.
@@ -42,7 +44,9 @@ pub fn notional(margin: u64, leverage: u8) -> MathResult<u64> {
     if leverage == 0 {
         return Err(MathError::InvalidLeverage);
     }
-    margin.checked_mul(leverage as u64).ok_or(MathError::Overflow)
+    margin
+        .checked_mul(leverage as u64)
+        .ok_or(MathError::Overflow)
 }
 
 /// Unrealized PnL in USDC base units.
@@ -52,15 +56,26 @@ pub fn notional(margin: u64, leverage: u8) -> MathResult<u64> {
 ///
 /// The numerator is computed in full and divided last, with **floor** division
 /// (`div_euclid` by a positive divisor), i.e. gains round down and losses round away from zero.
-pub fn unrealized_pnl(size: u64, entry_price_e6: u64, price_e6: u64, is_long: bool) -> MathResult<i128> {
+pub fn unrealized_pnl(
+    size: u64,
+    entry_price_e6: u64,
+    price_e6: u64,
+    is_long: bool,
+) -> MathResult<i128> {
     if entry_price_e6 == 0 {
         return Err(MathError::ZeroPrice);
     }
     let delta = (price_e6 as i128)
         .checked_sub(entry_price_e6 as i128)
         .ok_or(MathError::Overflow)?;
-    let signed_delta = if is_long { delta } else { delta.checked_neg().ok_or(MathError::Overflow)? };
-    let num = (size as i128).checked_mul(signed_delta).ok_or(MathError::Overflow)?;
+    let signed_delta = if is_long {
+        delta
+    } else {
+        delta.checked_neg().ok_or(MathError::Overflow)?
+    };
+    let num = (size as i128)
+        .checked_mul(signed_delta)
+        .ok_or(MathError::Overflow)?;
     Ok(num.div_euclid(entry_price_e6 as i128))
 }
 
@@ -71,7 +86,9 @@ pub fn effective_margin(margin: u64, pnl: i128) -> MathResult<i128> {
 
 /// Maintenance requirement: `ceil(size × mm_bps / BPS)`.
 pub fn maintenance_margin(size: u64, mm_bps: u128) -> MathResult<u128> {
-    let num = (size as u128).checked_mul(mm_bps).ok_or(MathError::Overflow)?;
+    let num = (size as u128)
+        .checked_mul(mm_bps)
+        .ok_or(MathError::Overflow)?;
     div_ceil_u128(num, BPS)
 }
 
@@ -107,7 +124,12 @@ pub fn is_healthy(
 /// For L ∈ {1, 2, 5, 10} this equals docs/06's `entry × (BPS ∓ (BPS/L − mm)) / BPS`; for other leverages it
 /// avoids the truncation of `BPS / L` (e.g. 9x), which would otherwise shift the price by ~0.1%.
 /// Rounds toward entry (long up, short down) so the liquidator triggers slightly early, never late.
-pub fn liquidation_price(entry_price_e6: u64, leverage: u8, mm_bps: u128, is_long: bool) -> MathResult<u64> {
+pub fn liquidation_price(
+    entry_price_e6: u64,
+    leverage: u8,
+    mm_bps: u128,
+    is_long: bool,
+) -> MathResult<u64> {
     if entry_price_e6 == 0 {
         return Err(MathError::ZeroPrice);
     }
@@ -123,10 +145,16 @@ pub fn liquidation_price(entry_price_e6: u64, leverage: u8, mm_bps: u128, is_lon
     let denom = BPS.checked_mul(l).ok_or(MathError::Overflow)?;
     let entry = entry_price_e6 as u128;
     let liq = if is_long {
-        let factor = BPS.checked_mul(l - 1).and_then(|v| v.checked_add(mm_l)).ok_or(MathError::Overflow)?;
+        let factor = BPS
+            .checked_mul(l - 1)
+            .and_then(|v| v.checked_add(mm_l))
+            .ok_or(MathError::Overflow)?;
         div_ceil_u128(entry.checked_mul(factor).ok_or(MathError::Overflow)?, denom)?
     } else {
-        let factor = BPS.checked_mul(l + 1).and_then(|v| v.checked_sub(mm_l)).ok_or(MathError::Overflow)?;
+        let factor = BPS
+            .checked_mul(l + 1)
+            .and_then(|v| v.checked_sub(mm_l))
+            .ok_or(MathError::Overflow)?;
         entry.checked_mul(factor).ok_or(MathError::Overflow)? / denom
     };
     u64::try_from(liq).map_err(|_| MathError::Overflow)
@@ -134,7 +162,12 @@ pub fn liquidation_price(entry_price_e6: u64, leverage: u8, mm_bps: u128, is_lon
 
 /// Liquidation fee: `min(ceil(size × fee_bps / BPS), max(eff, 0))`.
 pub fn liquidation_fee(size: u64, fee_bps: u128, eff: i128) -> MathResult<u64> {
-    let raw = div_ceil_u128((size as u128).checked_mul(fee_bps).ok_or(MathError::Overflow)?, BPS)?;
+    let raw = div_ceil_u128(
+        (size as u128)
+            .checked_mul(fee_bps)
+            .ok_or(MathError::Overflow)?,
+        BPS,
+    )?;
     let cap = if eff > 0 { eff as u128 } else { 0 };
     u64::try_from(raw.min(cap)).map_err(|_| MathError::Overflow)
 }
@@ -169,12 +202,25 @@ pub struct LiquidationSplit {
 }
 
 /// Split a liquidated position's margin. `pnl` is the unrealized PnL at the liquidation price.
-pub fn settle_liquidation(margin: u64, pnl: i128, size: u64, fee_bps: u128) -> MathResult<LiquidationSplit> {
+pub fn settle_liquidation(
+    margin: u64,
+    pnl: i128,
+    size: u64,
+    fee_bps: u128,
+) -> MathResult<LiquidationSplit> {
     let eff = effective_margin(margin, pnl)?;
-    let remaining = if eff > 0 { u64::try_from(eff).map_err(|_| MathError::Overflow)? } else { 0 };
+    let remaining = if eff > 0 {
+        u64::try_from(eff).map_err(|_| MathError::Overflow)?
+    } else {
+        0
+    };
     let fee = liquidation_fee(size, fee_bps, eff)?;
     let to_insurance = remaining.checked_sub(fee).ok_or(MathError::Overflow)?;
-    Ok(LiquidationSplit { fee, to_insurance, bad_debt: bad_debt(eff)? })
+    Ok(LiquidationSplit {
+        fee,
+        to_insurance,
+        bad_debt: bad_debt(eff)?,
+    })
 }
 
 #[cfg(test)]
@@ -189,7 +235,10 @@ mod tests {
     #[test]
     fn ex1_notional_and_liq_price() {
         assert_eq!(notional(100 * USDC, 10), Ok(1000 * USDC));
-        assert_eq!(liquidation_price(150_000_000, 10, MM, true), Ok(142_500_000));
+        assert_eq!(
+            liquidation_price(150_000_000, 10, MM, true),
+            Ok(142_500_000)
+        );
     }
 
     #[test]
@@ -206,10 +255,22 @@ mod tests {
     #[test]
     fn ex1_one_tick_below_liq_is_liquidatable() {
         // 142.49 is the doc's example; also pin the single-unit tick below the boundary.
-        assert_eq!(is_healthy(100 * USDC, 1000 * USDC, 150_000_000, 142_490_000, true, MM), Ok(false));
-        assert_eq!(is_healthy(100 * USDC, 1000 * USDC, 150_000_000, 142_499_999, true, MM), Ok(false));
-        assert_eq!(is_healthy(100 * USDC, 1000 * USDC, 150_000_000, 142_500_000, true, MM), Ok(true));
-        assert_eq!(is_healthy(100 * USDC, 1000 * USDC, 150_000_000, 142_500_001, true, MM), Ok(true));
+        assert_eq!(
+            is_healthy(100 * USDC, 1000 * USDC, 150_000_000, 142_490_000, true, MM),
+            Ok(false)
+        );
+        assert_eq!(
+            is_healthy(100 * USDC, 1000 * USDC, 150_000_000, 142_499_999, true, MM),
+            Ok(false)
+        );
+        assert_eq!(
+            is_healthy(100 * USDC, 1000 * USDC, 150_000_000, 142_500_000, true, MM),
+            Ok(true)
+        );
+        assert_eq!(
+            is_healthy(100 * USDC, 1000 * USDC, 150_000_000, 142_500_001, true, MM),
+            Ok(true)
+        );
     }
 
     // ---------- worked example 2: short 5x, entry 200, margin 100 ----------
@@ -217,13 +278,22 @@ mod tests {
     #[test]
     fn ex2_short_5x() {
         assert_eq!(notional(100 * USDC, 5), Ok(500 * USDC));
-        assert_eq!(liquidation_price(200_000_000, 5, MM, false), Ok(230_000_000));
+        assert_eq!(
+            liquidation_price(200_000_000, 5, MM, false),
+            Ok(230_000_000)
+        );
         let pnl = unrealized_pnl(500 * USDC, 200_000_000, 230_000_000, false).unwrap();
         assert_eq!(pnl, -75 * USDC as i128);
         assert_eq!(effective_margin(100 * USDC, pnl), Ok(25 * USDC as i128));
         assert_eq!(maintenance_margin(500 * USDC, MM), Ok(25 * USDC as u128));
-        assert_eq!(is_above_maintenance(100 * USDC, pnl, 500 * USDC, MM), Ok(true)); // boundary: healthy
-        assert_eq!(is_healthy(100 * USDC, 500 * USDC, 200_000_000, 230_000_001, false, MM), Ok(false));
+        assert_eq!(
+            is_above_maintenance(100 * USDC, pnl, 500 * USDC, MM),
+            Ok(true)
+        ); // boundary: healthy
+        assert_eq!(
+            is_healthy(100 * USDC, 500 * USDC, 200_000_000, 230_000_001, false, MM),
+            Ok(false)
+        );
     }
 
     // ---------- worked example 3: bad debt ----------
@@ -241,7 +311,14 @@ mod tests {
         // doc: bad debt 33.33 USDC
         assert_eq!(bad_debt(eff), Ok(33_333_334));
         let s = settle_liquidation(100 * USDC, pnl, size, LIQUIDATION_FEE_BPS).unwrap();
-        assert_eq!(s, LiquidationSplit { fee: 0, to_insurance: 0, bad_debt: 33_333_334 });
+        assert_eq!(
+            s,
+            LiquidationSplit {
+                fee: 0,
+                to_insurance: 0,
+                bad_debt: 33_333_334
+            }
+        );
     }
 
     // ---------- worked example 4: profit close ----------
@@ -270,7 +347,10 @@ mod tests {
     #[test]
     fn liq_price_leverage_1_is_95pct_away() {
         assert_eq!(liquidation_price(150_000_000, 1, MM, true), Ok(7_500_000)); // 5% of entry
-        assert_eq!(liquidation_price(150_000_000, 1, MM, false), Ok(292_500_000)); // 195%
+        assert_eq!(
+            liquidation_price(150_000_000, 1, MM, false),
+            Ok(292_500_000)
+        ); // 195%
     }
 
     #[test]
@@ -286,8 +366,14 @@ mod tests {
     fn fee_is_capped_by_remaining_margin() {
         let size = 1000 * USDC;
         // uncapped fee = 2.5% * 1000 = 25 USDC
-        assert_eq!(liquidation_fee(size, LIQUIDATION_FEE_BPS, 50 * USDC as i128), Ok(25 * USDC));
-        assert_eq!(liquidation_fee(size, LIQUIDATION_FEE_BPS, 10 * USDC as i128), Ok(10 * USDC)); // capped
+        assert_eq!(
+            liquidation_fee(size, LIQUIDATION_FEE_BPS, 50 * USDC as i128),
+            Ok(25 * USDC)
+        );
+        assert_eq!(
+            liquidation_fee(size, LIQUIDATION_FEE_BPS, 10 * USDC as i128),
+            Ok(10 * USDC)
+        ); // capped
         assert_eq!(liquidation_fee(size, LIQUIDATION_FEE_BPS, 0), Ok(0));
         assert_eq!(liquidation_fee(size, LIQUIDATION_FEE_BPS, -1), Ok(0));
     }
@@ -333,8 +419,14 @@ mod tests {
 
     #[test]
     fn zero_pnl_at_entry() {
-        assert_eq!(unrealized_pnl(1000 * USDC, 150_000_000, 150_000_000, true), Ok(0));
-        assert_eq!(unrealized_pnl(1000 * USDC, 150_000_000, 150_000_000, false), Ok(0));
+        assert_eq!(
+            unrealized_pnl(1000 * USDC, 150_000_000, 150_000_000, true),
+            Ok(0)
+        );
+        assert_eq!(
+            unrealized_pnl(1000 * USDC, 150_000_000, 150_000_000, false),
+            Ok(0)
+        );
         assert_eq!(close_payout(100 * USDC, 0), Ok(100 * USDC));
     }
 
@@ -342,19 +434,34 @@ mod tests {
 
     #[test]
     fn entry_zero_is_an_error_not_a_panic() {
-        assert_eq!(unrealized_pnl(1000, 0, 150_000_000, true), Err(MathError::ZeroPrice));
+        assert_eq!(
+            unrealized_pnl(1000, 0, 150_000_000, true),
+            Err(MathError::ZeroPrice)
+        );
         assert_eq!(unrealized_pnl(1000, 0, 0, false), Err(MathError::ZeroPrice));
-        assert_eq!(liquidation_price(0, 10, MM, true), Err(MathError::ZeroPrice));
+        assert_eq!(
+            liquidation_price(0, 10, MM, true),
+            Err(MathError::ZeroPrice)
+        );
         assert_eq!(is_healthy(1, 10, 0, 5, true, MM), Err(MathError::ZeroPrice));
     }
 
     #[test]
     fn leverage_bounds() {
         assert_eq!(notional(100, 0), Err(MathError::InvalidLeverage));
-        assert_eq!(liquidation_price(1_000_000, 0, MM, true), Err(MathError::InvalidLeverage));
+        assert_eq!(
+            liquidation_price(1_000_000, 0, MM, true),
+            Err(MathError::InvalidLeverage)
+        );
         // 20x: initial margin 5% == maintenance 5% -> adverse 0 -> invalid
-        assert_eq!(liquidation_price(1_000_000, 20, MM, true), Err(MathError::InvalidLeverage));
-        assert_eq!(liquidation_price(1_000_000, 50, MM, false), Err(MathError::InvalidLeverage));
+        assert_eq!(
+            liquidation_price(1_000_000, 20, MM, true),
+            Err(MathError::InvalidLeverage)
+        );
+        assert_eq!(
+            liquidation_price(1_000_000, 50, MM, false),
+            Err(MathError::InvalidLeverage)
+        );
         assert!(liquidation_price(1_000_000, MAX_LEVERAGE, MM, true).is_ok());
     }
 
@@ -362,9 +469,18 @@ mod tests {
     fn overflow_is_an_error() {
         assert_eq!(notional(u64::MAX, 2), Err(MathError::Overflow));
         // u64::MAX size * (u64::MAX - 1) delta overflows i128 -> must error, not wrap
-        assert_eq!(unrealized_pnl(u64::MAX, 1, u64::MAX, true), Err(MathError::Overflow));
-        assert_eq!(effective_margin(u64::MAX, i128::MAX), Err(MathError::Overflow));
-        assert_eq!(maintenance_margin(u64::MAX, u128::MAX), Err(MathError::Overflow));
+        assert_eq!(
+            unrealized_pnl(u64::MAX, 1, u64::MAX, true),
+            Err(MathError::Overflow)
+        );
+        assert_eq!(
+            effective_margin(u64::MAX, i128::MAX),
+            Err(MathError::Overflow)
+        );
+        assert_eq!(
+            maintenance_margin(u64::MAX, u128::MAX),
+            Err(MathError::Overflow)
+        );
         assert_eq!(close_payout(u64::MAX, i128::MAX), Err(MathError::Overflow));
         assert_eq!(bad_debt(i128::MIN), Err(MathError::Overflow));
     }
@@ -412,7 +528,14 @@ mod tests {
     /// Independent, division-free restatement of the health test using exact rational cross-multiplication:
     /// eff*entry >= ceil-free maintenance*entry  with eff = margin + floor(num/entry).
     /// We recompute pnl via remainder arithmetic instead of `div_euclid` to cross-check it.
-    fn reference_healthy(margin: u64, size: u64, entry: u64, price: u64, is_long: bool, mm: u128) -> bool {
+    fn reference_healthy(
+        margin: u64,
+        size: u64,
+        entry: u64,
+        price: u64,
+        is_long: bool,
+        mm: u128,
+    ) -> bool {
         let delta = price as i128 - entry as i128;
         let d = if is_long { delta } else { -delta };
         let num = size as i128 * d;
@@ -437,7 +560,11 @@ mod tests {
             let is_long = r.next() % 2 == 0;
             let size = notional(margin, lev).unwrap();
             let got = is_healthy(margin, size, entry, price, is_long, MM).unwrap();
-            assert_eq!(got, reference_healthy(margin, size, entry, price, is_long, MM), "{margin} {lev} {entry} {price} {is_long}");
+            assert_eq!(
+                got,
+                reference_healthy(margin, size, entry, price, is_long, MM),
+                "{margin} {lev} {entry} {price} {is_long}"
+            );
         }
     }
 
@@ -453,7 +580,8 @@ mod tests {
             let size = notional(margin, lev).unwrap();
             for &is_long in &[true, false] {
                 // sample an ordered ladder of prices, assert health never flips back as price moves adversely
-                let mut prices: Vec<u64> = (0..40).map(|_| r.range(1_000_000, 1_000_000_000)).collect();
+                let mut prices: Vec<u64> =
+                    (0..40).map(|_| r.range(1_000_000, 1_000_000_000)).collect();
                 prices.sort_unstable();
                 if !is_long {
                     prices.reverse(); // adverse direction for a short is upward; walk from high to low = favorable
@@ -464,7 +592,10 @@ mod tests {
                 for &p in &prices {
                     let healthy = is_healthy(margin, size, entry, p, is_long, MM).unwrap();
                     if seen_healthy {
-                        assert!(healthy, "health flipped back: long={is_long} entry={entry} p={p}");
+                        assert!(
+                            healthy,
+                            "health flipped back: long={is_long} entry={entry} p={p}"
+                        );
                     }
                     seen_healthy |= healthy;
                 }
@@ -514,24 +645,44 @@ mod tests {
                 let (mut lo, mut hi): (u64, u64);
                 if is_long {
                     // healthy at/above boundary. lo = unhealthy side, hi = healthy side
-                    lo = 1u64; hi = entry;
-                    if is_healthy(margin, size, entry, lo, true, MM).unwrap() { continue; } // boundary below 1 unit
+                    lo = 1u64;
+                    hi = entry;
+                    if is_healthy(margin, size, entry, lo, true, MM).unwrap() {
+                        continue;
+                    } // boundary below 1 unit
                     while hi - lo > 1 {
                         let mid = lo + (hi - lo) / 2;
-                        if is_healthy(margin, size, entry, mid, true, MM).unwrap() { hi = mid } else { lo = mid }
+                        if is_healthy(margin, size, entry, mid, true, MM).unwrap() {
+                            hi = mid
+                        } else {
+                            lo = mid
+                        }
                     }
                     let boundary = hi; // smallest healthy price
-                    assert!(boundary.abs_diff(liq) <= tol, "long entry={entry} lev={lev} boundary={boundary} liq={liq} tol={tol}");
+                    assert!(
+                        boundary.abs_diff(liq) <= tol,
+                        "long entry={entry} lev={lev} boundary={boundary} liq={liq} tol={tol}"
+                    );
                 } else {
                     // healthy at/below boundary. lo = healthy side, hi = unhealthy side
-                    lo = entry; hi = entry.saturating_mul(1000).min(u64::MAX / 2);
-                    if is_healthy(margin, size, entry, hi, false, MM).unwrap() { continue; }
+                    lo = entry;
+                    hi = entry.saturating_mul(1000).min(u64::MAX / 2);
+                    if is_healthy(margin, size, entry, hi, false, MM).unwrap() {
+                        continue;
+                    }
                     while hi - lo > 1 {
                         let mid = lo + (hi - lo) / 2;
-                        if is_healthy(margin, size, entry, mid, false, MM).unwrap() { lo = mid } else { hi = mid }
+                        if is_healthy(margin, size, entry, mid, false, MM).unwrap() {
+                            lo = mid
+                        } else {
+                            hi = mid
+                        }
                     }
                     let boundary = lo; // largest healthy price
-                    assert!(boundary.abs_diff(liq) <= tol, "short entry={entry} lev={lev} boundary={boundary} liq={liq} tol={tol}");
+                    assert!(
+                        boundary.abs_diff(liq) <= tol,
+                        "short entry={entry} lev={lev} boundary={boundary} liq={liq} tol={tol}"
+                    );
                 }
             }
         }
@@ -587,18 +738,76 @@ mod tests {
 
         // (name, margin, leverage, entry, price, is_long)
         let named: &[(&str, u64, u8, u64, u64, bool)] = &[
-            ("ex1_long10x_at_liq_boundary", 100 * USDC, 10, 150_000_000, 142_500_000, true),
-            ("ex1_long10x_one_below_boundary", 100 * USDC, 10, 150_000_000, 142_499_999, true),
-            ("ex1_long10x_142.49", 100 * USDC, 10, 150_000_000, 142_490_000, true),
-            ("ex2_short5x_at_liq_boundary", 100 * USDC, 5, 200_000_000, 230_000_000, false),
-            ("ex2_short5x_one_above_boundary", 100 * USDC, 5, 200_000_000, 230_000_001, false),
-            ("ex3_long10x_bad_debt", 100 * USDC, 10, 150_000_000, 130_000_000, true),
-            ("ex4_long5x_profit_close", 100 * USDC, 5, 150_000_000, 165_000_000, true),
+            (
+                "ex1_long10x_at_liq_boundary",
+                100 * USDC,
+                10,
+                150_000_000,
+                142_500_000,
+                true,
+            ),
+            (
+                "ex1_long10x_one_below_boundary",
+                100 * USDC,
+                10,
+                150_000_000,
+                142_499_999,
+                true,
+            ),
+            (
+                "ex1_long10x_142.49",
+                100 * USDC,
+                10,
+                150_000_000,
+                142_490_000,
+                true,
+            ),
+            (
+                "ex2_short5x_at_liq_boundary",
+                100 * USDC,
+                5,
+                200_000_000,
+                230_000_000,
+                false,
+            ),
+            (
+                "ex2_short5x_one_above_boundary",
+                100 * USDC,
+                5,
+                200_000_000,
+                230_000_001,
+                false,
+            ),
+            (
+                "ex3_long10x_bad_debt",
+                100 * USDC,
+                10,
+                150_000_000,
+                130_000_000,
+                true,
+            ),
+            (
+                "ex4_long5x_profit_close",
+                100 * USDC,
+                5,
+                150_000_000,
+                165_000_000,
+                true,
+            ),
             ("flat_long2x", 100 * USDC, 2, 150_000_000, 150_000_000, true),
-            ("flat_short10x", 100 * USDC, 10, 150_000_000, 150_000_000, false),
+            (
+                "flat_short10x",
+                100 * USDC,
+                10,
+                150_000_000,
+                150_000_000,
+                false,
+            ),
         ];
-        let mut all: Vec<(String, u64, u8, u64, u64, bool)> =
-            named.iter().map(|(n, m, l, e, p, s)| (n.to_string(), *m, *l, *e, *p, *s)).collect();
+        let mut all: Vec<(String, u64, u8, u64, u64, bool)> = named
+            .iter()
+            .map(|(n, m, l, e, p, s)| (n.to_string(), *m, *l, *e, *p, *s))
+            .collect();
         let mut r = Rng(0x5EED_5EED_5EED_5EED);
         for i in 0..40 {
             all.push((
@@ -660,6 +869,10 @@ mod tests {
         let on_disk = std::fs::read_to_string(vectors_path())
             .expect("tests/vectors.json missing: run `EXPORT_VECTORS=1 cargo test -p tripwire export_vectors`");
         let on_disk: serde_json::Value = serde_json::from_str(&on_disk).unwrap();
-        assert_eq!(on_disk, build_vectors(), "stale vectors.json: re-run export_vectors");
+        assert_eq!(
+            on_disk,
+            build_vectors(),
+            "stale vectors.json: re-run export_vectors"
+        );
     }
 }

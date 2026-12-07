@@ -41,7 +41,12 @@ impl DemoPrice {
         if self.publish_time.saturating_add(max_age) < clock.unix_timestamp {
             return Err(GetPriceError::PriceTooOld);
         }
-        Ok(Price { price: self.price, conf: self.conf, exponent: self.exponent, publish_time: self.publish_time })
+        Ok(Price {
+            price: self.price,
+            conf: self.conf,
+            exponent: self.exponent,
+            publish_time: self.publish_time,
+        })
     }
 }
 
@@ -79,13 +84,27 @@ pub fn handle_init_demo_price(ctx: Context<InitDemoPrice>, feed_id: [u8; 32]) ->
 }
 
 /// Stamps `publish_time` with the cluster clock, so staleness still means something.
-pub fn handle_set_demo_price(ctx: Context<SetDemoPrice>, price_e6: u64, conf_e6: u64) -> Result<()> {
-    require!((DEMO_MIN_PRICE_E6..=DEMO_MAX_PRICE_E6).contains(&price_e6), PerpError::InvalidParams);
-    require!((conf_e6 as u128) * 20 <= price_e6 as u128, PerpError::InvalidParams); // conf <= 5% of price
+pub fn handle_set_demo_price(
+    ctx: Context<SetDemoPrice>,
+    price_e6: u64,
+    conf_e6: u64,
+) -> Result<()> {
+    require!(
+        (DEMO_MIN_PRICE_E6..=DEMO_MAX_PRICE_E6).contains(&price_e6),
+        PerpError::InvalidParams
+    );
+    require!(
+        (conf_e6 as u128) * 20 <= price_e6 as u128,
+        PerpError::InvalidParams
+    ); // conf <= 5% of price
     let d = &mut ctx.accounts.demo_price;
     d.price = e6_to_e8(price_e6).ok_or(PerpError::MathOverflow)?;
-    d.conf = u64::try_from((conf_e6 as u128).checked_mul(100).ok_or(PerpError::MathOverflow)?)
-        .map_err(|_| error!(PerpError::MathOverflow))?;
+    d.conf = u64::try_from(
+        (conf_e6 as u128)
+            .checked_mul(100)
+            .ok_or(PerpError::MathOverflow)?,
+    )
+    .map_err(|_| error!(PerpError::MathOverflow))?;
     d.exponent = DEMO_EXPONENT;
     d.publish_time = Clock::get()?.unix_timestamp;
     Ok(())
@@ -96,18 +115,40 @@ mod tests {
     use super::*;
 
     fn clock(now: i64) -> Clock {
-        Clock { unix_timestamp: now, ..Clock::default() }
+        Clock {
+            unix_timestamp: now,
+            ..Clock::default()
+        }
     }
     fn dp(feed: [u8; 32], publish_time: i64) -> DemoPrice {
-        DemoPrice { authority: Pubkey::default(), feed_id: feed, price: 15_000_000_000, conf: 1, exponent: -8, publish_time }
+        DemoPrice {
+            authority: Pubkey::default(),
+            feed_id: feed,
+            price: 15_000_000_000,
+            conf: 1,
+            exponent: -8,
+            publish_time,
+        }
     }
 
     #[test]
     fn same_semantics_as_pyth_read() {
         let f = [7u8; 32];
-        assert!(dp(f, 1_000).get_price_no_older_than(&clock(1_030), 30, &f).is_ok()); // exactly at max age
-        assert_eq!(dp(f, 1_000).get_price_no_older_than(&clock(1_031), 30, &f).unwrap_err(), GetPriceError::PriceTooOld);
-        assert_eq!(dp(f, 1_000).get_price_no_older_than(&clock(1_000), 30, &[8u8; 32]).unwrap_err(), GetPriceError::MismatchedFeedId);
+        assert!(dp(f, 1_000)
+            .get_price_no_older_than(&clock(1_030), 30, &f)
+            .is_ok()); // exactly at max age
+        assert_eq!(
+            dp(f, 1_000)
+                .get_price_no_older_than(&clock(1_031), 30, &f)
+                .unwrap_err(),
+            GetPriceError::PriceTooOld
+        );
+        assert_eq!(
+            dp(f, 1_000)
+                .get_price_no_older_than(&clock(1_000), 30, &[8u8; 32])
+                .unwrap_err(),
+            GetPriceError::MismatchedFeedId
+        );
     }
 
     #[test]

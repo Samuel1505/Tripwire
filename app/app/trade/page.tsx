@@ -70,14 +70,14 @@ export default function Trade() {
 
         <div className="mt-8 grid gap-6 lg:grid-cols-12">
           <div className="flex flex-col gap-6 lg:col-span-7">
-            <MarketPanel cfg={cfg} market={marketAcct.value} loading={marketAcct.loading} price={price.value} priceLoading={price.loading} now={now} />
-            <PositionPanel ctx={ctx} connected={!!publicKey} position={position.value} loading={position.loading} priceE6={price.value?.priceE6 ?? null} mmBps={marketAcct.value?.maintenanceMarginBps ?? 500} notify={push} />
-            <FeedPanel cfg={cfg} now={now} />
+            <MarketPanel cfg={cfg} market={marketAcct.value} loading={marketAcct.loading} marketError={marketAcct.error} price={price.value} priceLoading={price.loading} priceError={price.error} now={now} />
+            <PositionPanel ctx={ctx} connected={!!publicKey} position={position.value} loading={position.loading} error={position.error} priceE6={price.value?.priceE6 ?? null} mmBps={marketAcct.value?.maintenanceMarginBps ?? 500} notify={push} />
+            <FeedPanel cfg={cfg} now={now} mmBps={marketAcct.value?.maintenanceMarginBps ?? 500} />
           </div>
           <div className="flex flex-col gap-6 lg:col-span-5">
             <TradePanel ctx={ctx} connected={!!publicKey} market={marketAcct.value} priceE6={price.value?.priceE6 ?? null} priceAgeSecs={ageSecs} usdcBalance={balances.usdc} hasPosition={!!position.value} notify={push} />
-            {cfg.demo && <DemoPanel ctx={ctx} priceE6={price.value?.priceE6 ?? null} notify={push} />}
-            <FundsPanel wallet={publicKey?.toBase58() ?? null} sol={balances.sol} usdcBal={balances.usdc} notify={push} />
+            {cfg.demo && <DemoPanel ctx={ctx} priceE6={price.value?.priceE6 ?? null} position={position.value} notify={push} />}
+            <FundsPanel wallet={publicKey?.toBase58() ?? null} sol={balances.sol} usdcBal={balances.usdc} balanceLoading={balances.loading} balanceError={balances.error} notify={push} />
           </div>
         </div>
 

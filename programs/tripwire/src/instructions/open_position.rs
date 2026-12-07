@@ -38,10 +38,18 @@ pub struct OpenPosition<'info> {
     pub system_program: Program<'info, System>,
 }
 
-pub fn handle_open_position(ctx: Context<OpenPosition>, is_long: bool, margin: u64, leverage: u8) -> Result<()> {
+pub fn handle_open_position(
+    ctx: Context<OpenPosition>,
+    is_long: bool,
+    margin: u64,
+    leverage: u8,
+) -> Result<()> {
     let market = &mut ctx.accounts.market;
     require!(!market.paused, PerpError::MarketPaused);
-    require!(leverage >= 1 && leverage <= market.max_leverage, PerpError::InvalidLeverage);
+    require!(
+        leverage >= 1 && leverage <= market.max_leverage,
+        PerpError::InvalidLeverage
+    );
     require!(margin >= MIN_MARGIN, PerpError::MarginTooSmall);
 
     // One oracle read, one price for every computation below.
@@ -61,14 +69,27 @@ pub fn handle_open_position(ctx: Context<OpenPosition>, is_long: bool, margin: u
         .checked_add(market.short_oi)
         .and_then(|v| v.checked_add(size))
         .ok_or(PerpError::MathOverflow)?;
-    require!(new_total_oi <= market.max_oi, PerpError::ExceedsOpenInterestCap);
+    require!(
+        new_total_oi <= market.max_oi,
+        PerpError::ExceedsOpenInterestCap
+    );
 
     // The house must be able to cover a ~50% favourable move on this position (docs/05 solvency bound).
-    let required_house = size.checked_mul(HOUSE_COVERAGE_K).ok_or(PerpError::MathOverflow)?;
-    require!(market.house_liquidity >= required_house, PerpError::InsufficientHouseLiquidity);
+    let required_house = size
+        .checked_mul(HOUSE_COVERAGE_K)
+        .ok_or(PerpError::MathOverflow)?;
+    require!(
+        market.house_liquidity >= required_house,
+        PerpError::InsufficientHouseLiquidity
+    );
 
-    let liq_price_e6 =
-        math::liquidation_price(price_e6, leverage, market.maintenance_margin_bps as u128, is_long).map_err(map_math)?;
+    let liq_price_e6 = math::liquidation_price(
+        price_e6,
+        leverage,
+        market.maintenance_margin_bps as u128,
+        is_long,
+    )
+    .map_err(map_math)?;
 
     // State first, then the token CPI.
     let position = &mut ctx.accounts.position;
@@ -85,9 +106,15 @@ pub fn handle_open_position(ctx: Context<OpenPosition>, is_long: bool, margin: u
     position.bump = ctx.bumps.position;
 
     if is_long {
-        market.long_oi = market.long_oi.checked_add(size).ok_or(PerpError::MathOverflow)?;
+        market.long_oi = market
+            .long_oi
+            .checked_add(size)
+            .ok_or(PerpError::MathOverflow)?;
     } else {
-        market.short_oi = market.short_oi.checked_add(size).ok_or(PerpError::MathOverflow)?;
+        market.short_oi = market
+            .short_oi
+            .checked_add(size)
+            .ok_or(PerpError::MathOverflow)?;
     }
 
     token::transfer(
